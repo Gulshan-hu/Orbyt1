@@ -1,11 +1,16 @@
 // Runs a .sql file against DATABASE_URL (read from .env) inside a single transaction.
 //
-// Usage: node scripts/db.mjs <path-to-sql-file>
+// Usage: node scripts/db.mjs <path-to-sql-file> [--rollback]
+//
+//   --rollback  always ROLLBACK at the end, even if every statement succeeded. Use
+//               this for read-only / inspection files so nothing is ever committed,
+//               regardless of whether the file itself writes anything.
 //
 // Deliberately NOT using `supabase db push` — this project's remote migration history
 // came from Lovable and push could try to re-run/re-reconcile old migrations. This
 // script just opens one connection, BEGINs, runs the file's entire text as one query,
-// COMMITs on success or ROLLBACKs on any error, and prints any rows returned.
+// COMMITs on success (unless --rollback) or ROLLBACKs on any error, and prints any
+// rows returned.
 //
 // Never logs the connection string or any value that could contain the DB password.
 
@@ -37,9 +42,11 @@ function loadEnvFile(envPath) {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadEnvFile(path.join(__dirname, "..", ".env"));
 
-const sqlPath = process.argv[2];
+const args = process.argv.slice(2);
+const forceRollback = args.includes("--rollback");
+const sqlPath = args.find((a) => !a.startsWith("--"));
 if (!sqlPath) {
-  console.error("Usage: node scripts/db.mjs <path-to-sql-file>");
+  console.error("Usage: node scripts/db.mjs <path-to-sql-file> [--rollback]");
   process.exit(1);
 }
 
@@ -51,6 +58,10 @@ if (!databaseUrl) {
 
 const sql = readFileSync(sqlPath, "utf8");
 
+// rejectUnauthorized: false — Supabase's pooler presents a cert chain Node doesn't
+// trust by default; the connection is still encrypted, just not verified against a
+// CA. Accepted tradeoff, confirmed with the user, since this is a known/trusted
+// Supabase hostname, not an arbitrary one.
 const client = new Client({
   connectionString: databaseUrl,
   ssl: { rejectUnauthorized: false },
@@ -69,8 +80,13 @@ async function main() {
     const result = await client.query(sql);
     const results = Array.isArray(result) ? result : [result];
     for (const r of results) printResult(r);
-    await client.query("COMMIT");
-    console.log(`\nOK: ${sqlPath} committed.`);
+    if (forceRollback) {
+      await client.query("ROLLBACK");
+      console.log(`\nOK: ${sqlPath} ran successfully, rolled back as requested (--rollback).`);
+    } else {
+      await client.query("COMMIT");
+      console.log(`\nOK: ${sqlPath} committed.`);
+    }
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     console.error(`\nFAILED, rolled back: ${err.message}`);

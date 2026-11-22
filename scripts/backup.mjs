@@ -45,6 +45,10 @@ function timestamp() {
   return new Date().toISOString().replace(/[:.]/g, "-");
 }
 
+// rejectUnauthorized: false — Supabase's pooler presents a cert chain Node doesn't
+// trust by default; the connection is still encrypted, just not verified against a
+// CA. Accepted tradeoff, confirmed with the user, since this is a known/trusted
+// Supabase hostname, not an arbitrary one.
 const client = new Client({
   connectionString: databaseUrl,
   ssl: { rejectUnauthorized: false },
