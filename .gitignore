@@ -29,6 +29,9 @@ dist-ssr
 # Supabase local state
 supabase/.temp/
 
+# Live-DB export snapshots (may contain real user data)
+backups/
+
 # Claude Code
 .claude/
 

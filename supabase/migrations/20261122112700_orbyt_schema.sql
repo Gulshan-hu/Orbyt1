@@ -10,8 +10,9 @@
 -- schema.sql, because validation.sql and the course report query these names directly.
 -- Every deviation from schema.sql is called out with a "-- SUPABASE ADAPTATION" comment
 -- at the point it occurs, and summarized again in the chat reply for this task.
-
-BEGIN;
+--
+-- No BEGIN/COMMIT in this file: scripts/db.mjs wraps whatever .sql file it's given in
+-- one transaction, so this file (and any other it runs) stays a plain statement list.
 
 CREATE SCHEMA orbyt;
 
@@ -19,7 +20,7 @@ CREATE SCHEMA orbyt;
 -- are created inside "orbyt" purely via this transaction-local search_path, so the
 -- CREATE TABLE/FUNCTION/VIEW bodies below can stay byte-for-byte identical to
 -- schema.sql instead of being hand-prefixed with "orbyt.". This is scoped with
--- SET LOCAL so it never leaks past this migration's transaction.
+-- SET LOCAL so it never leaks past the transaction scripts/db.mjs runs this file in.
 SET LOCAL search_path = orbyt, public;
 
 -- =====================================================================================
@@ -752,13 +753,48 @@ ALTER TABLE ratings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE project_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 
--- ---- users: everyone authenticated reads; only admins write.
--- NOTE: the brief's business rules never mention a self-service "edit my own profile"
--- policy, so none is added here — see the adaptations list in the chat reply.
+-- ---- users: everyone authenticated reads; a user may update their own row (FR 3);
+-- only admins can do everything else (insert/delete any row, update anyone's row).
+-- "own row, but not role/is_blocked" is NOT expressible in the RLS policy itself
+-- (WITH CHECK only sees the NEW row, not OLD, so it can't compare old vs new column
+-- values) — that half is enforced by the trg_users_guard_privileged_columns trigger
+-- below, which runs regardless of which policy let the UPDATE through.
 CREATE POLICY users_select_authenticated ON users
     FOR SELECT TO authenticated USING (true);
+CREATE POLICY users_update_self ON users
+    FOR UPDATE TO authenticated
+    USING (auth_id = auth.uid())
+    WITH CHECK (auth_id = auth.uid());
 CREATE POLICY users_admin_all ON users
     FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
+
+-- SUPABASE ADAPTATION (required fix): a non-admin can update their own row (profile
+-- fields) but must not be able to promote themselves to admin or unblock themselves.
+-- This is a trigger, not a column-level GRANT, because the restriction is role-value
+-- dependent (admins CAN change these columns, on any row) — a GRANT/REVOKE is a
+-- blanket per-Postgres-role rule and can't see is_admin()'s per-row result, so it
+-- can't tell an admin's UPDATE from a regular user's.
+CREATE FUNCTION fn_users_guard_privileged_columns()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = orbyt
+AS $$
+BEGIN
+    IF NOT is_admin() THEN
+        IF NEW.role IS DISTINCT FROM OLD.role
+           OR NEW.is_blocked IS DISTINCT FROM OLD.is_blocked THEN
+            RAISE EXCEPTION 'Only admins can change role or is_blocked'
+                USING ERRCODE = 'insufficient_privilege';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_users_guard_privileged_columns
+BEFORE UPDATE ON users
+FOR EACH ROW
+EXECUTE FUNCTION fn_users_guard_privileged_columns();
 
 -- ---- skills: everyone authenticated reads; only admins write (master list).
 CREATE POLICY skills_select_authenticated ON skills
@@ -946,6 +982,11 @@ GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA orbyt TO service_role;
 -- empty (single-word name, e.g. "Beyoncé"), we use '-' instead of '' because
 -- ck_users_names_filled requires a non-empty last_name — leaving it '' would make this
 -- trigger raise and roll back the user's entire signup.
+--
+-- SAFETY (required by the user): the entire body runs inside an inner BEGIN/EXCEPTION
+-- block. If ANYTHING in here fails for ANY reason, we log a WARNING and still
+-- RETURN NEW unconditionally — this trigger must never be able to break sign-up on the
+-- live site, no matter what the metadata looks like.
 -- =====================================================================================
 
 CREATE FUNCTION handle_new_auth_user_orbyt()
@@ -960,44 +1001,49 @@ DECLARE
     v_full_name TEXT;
     v_space_pos INT;
 BEGIN
-    v_first_name := NEW.raw_user_meta_data->>'first_name';
-    v_last_name  := NEW.raw_user_meta_data->>'last_name';
+    BEGIN
+        v_first_name := NEW.raw_user_meta_data->>'first_name';
+        v_last_name  := NEW.raw_user_meta_data->>'last_name';
 
-    IF v_first_name IS NULL OR btrim(v_first_name) = '' THEN
-        v_full_name := COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name');
+        IF v_first_name IS NULL OR btrim(v_first_name) = '' THEN
+            v_full_name := COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name');
 
-        IF v_full_name IS NOT NULL AND btrim(v_full_name) <> '' THEN
-            v_full_name := btrim(v_full_name);
-            v_space_pos := position(' ' IN v_full_name);
+            IF v_full_name IS NOT NULL AND btrim(v_full_name) <> '' THEN
+                v_full_name := btrim(v_full_name);
+                v_space_pos := position(' ' IN v_full_name);
 
-            IF v_space_pos > 0 THEN
-                v_first_name := substr(v_full_name, 1, v_space_pos - 1);
-                v_last_name := substr(v_full_name, v_space_pos + 1);
+                IF v_space_pos > 0 THEN
+                    v_first_name := substr(v_full_name, 1, v_space_pos - 1);
+                    v_last_name := substr(v_full_name, v_space_pos + 1);
+                ELSE
+                    v_first_name := v_full_name;
+                    v_last_name := '';
+                END IF;
             ELSE
-                v_first_name := v_full_name;
+                v_first_name := split_part(NEW.email, '@', 1);
                 v_last_name := '';
             END IF;
-        ELSE
-            v_first_name := split_part(NEW.email, '@', 1);
-            v_last_name := '';
         END IF;
-    END IF;
 
-    IF v_last_name IS NULL OR btrim(v_last_name) = '' THEN
-        v_last_name := '-';
-    END IF;
+        IF v_last_name IS NULL OR btrim(v_last_name) = '' THEN
+            v_last_name := '-';
+        END IF;
 
-    INSERT INTO users (auth_id, first_name, last_name, email, university, major, avatar_url)
-    VALUES (
-        NEW.id,
-        v_first_name,
-        v_last_name,
-        NEW.email,
-        NEW.raw_user_meta_data->>'university',
-        NEW.raw_user_meta_data->>'major',
-        NEW.raw_user_meta_data->>'avatar_url'
-    )
-    ON CONFLICT (auth_id) DO NOTHING;
+        INSERT INTO users (auth_id, first_name, last_name, email, university, major, avatar_url)
+        VALUES (
+            NEW.id,
+            v_first_name,
+            v_last_name,
+            NEW.email,
+            NEW.raw_user_meta_data->>'university',
+            NEW.raw_user_meta_data->>'major',
+            NEW.raw_user_meta_data->>'avatar_url'
+        )
+        ON CONFLICT (auth_id) DO NOTHING;
+    EXCEPTION WHEN OTHERS THEN
+        RAISE WARNING 'handle_new_auth_user_orbyt failed for auth.users.id=%: % (SQLSTATE %)',
+            NEW.id, SQLERRM, SQLSTATE;
+    END;
 
     RETURN NEW;
 END;
@@ -1007,5 +1053,3 @@ CREATE TRIGGER on_auth_user_created_orbyt
 AFTER INSERT ON auth.users
 FOR EACH ROW
 EXECUTE FUNCTION handle_new_auth_user_orbyt();
-
-COMMIT;

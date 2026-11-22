@@ -8,8 +8,10 @@
 -- Known gaps that could NOT be mapped cleanly are called out inline with
 -- "-- CANNOT MAP CLEANLY" and are summarized again in the chat reply — read those
 -- before applying this in Phase B.
-
-BEGIN;
+--
+-- No BEGIN/COMMIT in this file: scripts/db.mjs wraps whatever .sql file it's given in
+-- one transaction ("everything in one transaction" requirement is satisfied by the
+-- runner, not this file).
 
 SET LOCAL search_path = orbyt, public;
 
@@ -298,5 +300,3 @@ SELECT 'notifications',
          WHERE type IN ('connect_request_received', 'connect_request_accepted', 'project_status_change')),
        (SELECT COUNT(*) FROM orbyt.notifications)
 ORDER BY table_name;
-
-COMMIT;
