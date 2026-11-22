@@ -3,27 +3,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 
 export interface Notification {
-  id: string;
-  userId: string;
-  type:
-    | "connect_request_received"
-    | "connect_request_accepted"
-    | "friend_new_project"
-    | "project_invite"
-    | "project_status_change";
-  title: string;
-  message: string;
-  link?: string;
-  read: boolean;
+  id: number;
+  userId: number;
+  type: "connection_request" | "connection_accepted" | "new_member" | "status_change" | "new_rating";
+  content: string;
+  isRead: boolean;
   createdAt: string;
-  metadata?: any;
 }
 
 interface NotificationsContextType {
   notifications: Notification[];
   unreadCount: number;
   loading: boolean;
-  markAsRead: (id: string) => Promise<void>;
+  markAsRead: (id: number) => Promise<void>;
   markAllAsRead: () => Promise<void>;
   refreshNotifications: () => Promise<void>;
 }
@@ -31,32 +23,29 @@ interface NotificationsContextType {
 const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined);
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { userId } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchNotifications = async () => {
-    if (!user) return;
+    if (!userId) return;
 
     const { data, error } = await supabase
       .from("notifications")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(50);
 
     if (!error && data) {
       setNotifications(
         data.map((n) => ({
-          id: n.id,
+          id: n.notification_id,
           userId: n.user_id,
-          type: n.type,
-          title: n.title,
-          message: n.message,
-          link: n.link,
-          read: n.read,
+          type: n.type as Notification["type"],
+          content: n.content,
+          isRead: n.is_read,
           createdAt: n.created_at,
-          metadata: n.metadata,
         })),
       );
     }
@@ -64,7 +53,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setNotifications([]);
       setLoading(false);
       return;
@@ -72,16 +61,17 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     fetchNotifications();
 
-    // Set up real-time subscription
+    // Notifications are only ever created by DB triggers (orbyt schema) - this
+    // subscription just picks up whatever they insert/update.
     const channel = supabase
-      .channel(`notifications-${user.id}`)
+      .channel(`notifications-${userId}`)
       .on(
         "postgres_changes",
         {
           event: "*",
-          schema: "public",
+          schema: "orbyt",
           table: "notifications",
-          filter: `user_id=eq.${user.id}`,
+          filter: `user_id=eq.${userId}`,
         },
         () => {
           fetchNotifications();
@@ -92,27 +82,27 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [userId]);
 
-  const markAsRead = async (id: string) => {
-    await supabase.from("notifications").update({ read: true }).eq("id", id);
+  const markAsRead = async (id: number) => {
+    await supabase.from("notifications").update({ is_read: true }).eq("notification_id", id);
 
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
   };
 
   const markAllAsRead = async () => {
-    if (!user) return;
+    if (!userId) return;
 
     await supabase
       .from("notifications")
-      .update({ read: true })
-      .eq("user_id", user.id)
-      .eq("read", false);
+      .update({ is_read: true })
+      .eq("user_id", userId)
+      .eq("is_read", false);
 
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
   };
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <NotificationsContext.Provider
