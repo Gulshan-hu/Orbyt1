@@ -13,7 +13,6 @@ import {
   fetchUser,
   fetchProjectsForUser,
   fetchConnectionsForUser,
-  fetchFriendsForUser,
   type OrbytUser,
   type OrbytProject,
 } from "@/lib/data";
@@ -25,9 +24,10 @@ export const Route = createFileRoute("/profile/$userId")({ component: ProfilePag
 const TABS = ["Projects", "Connections"] as const;
 
 function ProfilePage() {
-  const { userId } = Route.useParams();
+  const { userId: userIdParam } = Route.useParams();
+  const userId = Number(userIdParam);
   const navigate = useNavigate();
-  const { user: authUser, loading: authLoading } = useAuth();
+  const { user: authUser, userId: authUserId, loading: authLoading } = useAuth();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Projects");
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [detailProject, setDetailProject] = useState<OrbytProject | null>(null);
@@ -64,9 +64,9 @@ function ProfilePage() {
         "postgres_changes",
         {
           event: "UPDATE",
-          schema: "public",
+          schema: "orbyt",
           table: "users",
-          filter: `id=eq.${userId}`,
+          filter: `user_id=eq.${userId}`,
         },
         () => {
           loadData();
@@ -81,7 +81,7 @@ function ProfilePage() {
         "postgres_changes",
         {
           event: "*",
-          schema: "public",
+          schema: "orbyt",
           table: "user_skills",
           filter: `user_id=eq.${userId}`,
         },
@@ -104,7 +104,7 @@ function ProfilePage() {
       </DashboardLayout>
     );
 
-  const isOwn = userId === authUser?.id;
+  const isOwn = userId === authUserId;
   const fullName = `${user.firstName} ${user.lastName}`;
 
   return (
@@ -265,7 +265,7 @@ function ProfilePage() {
                         full
                         className="mt-3 !text-[12px] !py-2"
                         onClick={() =>
-                          navigate({ to: "/profile/$userId", params: { userId: c.id } })
+                          navigate({ to: "/profile/$userId", params: { userId: String(c.id) } })
                         }
                       >
                         View Profile
@@ -293,7 +293,7 @@ function ProfilePage() {
           open={!!detailProject}
           onClose={() => setDetailProject(null)}
           project={detailProject}
-          isCaptain={detailProject.captainId === authUser?.id}
+          isCaptain={detailProject.captainId === authUserId}
           onConnect={() => {
             const p = detailProject;
             setDetailProject(null);
@@ -304,13 +304,14 @@ function ProfilePage() {
             setDetailProject(null);
             setEditProject(p);
           }}
+          onStatusChange={loadData}
           members={
             detailProject.memberIds
               .map((id) => {
                 const m = connections.find((c) => c.id === id) || (id === user.id ? user : null);
                 return m ? { id: m.id, firstName: m.firstName, lastName: m.lastName } : null;
               })
-              .filter(Boolean) as any[]
+              .filter((m): m is { id: number; firstName: string; lastName: string } => m !== null)
           }
         />
       )}
@@ -325,11 +326,11 @@ function ProfilePage() {
         />
       )}
 
-      {isOwn && (
+      {isOwn && authUserId != null && (
         <CreateProjectModal
           open={createProjectOpen}
           onClose={() => setCreateProjectOpen(false)}
-          captainId={userId}
+          captainId={authUserId}
           onCreated={loadData}
         />
       )}

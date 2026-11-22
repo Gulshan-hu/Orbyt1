@@ -14,28 +14,31 @@ export function ProjectReviewModal({
 }: {
   open: boolean;
   onClose: () => void;
-  projectId: string;
+  projectId: number;
   projectName: string;
-  reviewerId: string;
+  reviewerId: number;
 }) {
   const { show } = useToast();
   const [submitting, setSubmitting] = useState(false);
+  const [stars, setStars] = useState(0);
   const [reviewText, setReviewText] = useState("");
 
   const handleSubmit = async () => {
-    if (!reviewText.trim()) {
-      show("Please write a review");
+    if (!stars) {
+      show("Please choose a star rating");
       return;
     }
 
     setSubmitting(true);
     try {
-      await submitProjectReview(projectId, reviewerId, reviewText.trim());
+      await submitProjectReview(projectId, reviewerId, stars, reviewText.trim());
       show("Review submitted successfully!");
+      setStars(0);
       setReviewText("");
       onClose();
-    } catch (error: any) {
-      if (error.message?.includes("duplicate")) {
+    } catch (error: unknown) {
+      const err = error as { message?: string; code?: string };
+      if (err.code === "23505") {
         show("You've already reviewed this project");
       } else {
         show("Failed to submit review");
@@ -52,8 +55,23 @@ export function ProjectReviewModal({
         Share your thoughts about <span className="text-white">{projectName}</span>
       </p>
 
+      <p className="text-white text-[14px] font-[Proza_Libre] mb-2">Your Rating</p>
+      <div className="flex gap-1.5 mb-6">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setStars(n)}
+            aria-label={`${n} star${n === 1 ? "" : "s"}`}
+            className={`text-[28px] leading-none transition ${n <= stars ? "text-white" : "text-[#2A2A2A] hover:text-[#A1A1A1]"}`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+
       <div>
-        <p className="text-white text-[14px] font-[Proza_Libre] mb-2">Your Review</p>
+        <p className="text-white text-[14px] font-[Proza_Libre] mb-2">Your Review (optional)</p>
         <Textarea
           rows={6}
           placeholder="What did you think of this project? How was your experience testing it?"

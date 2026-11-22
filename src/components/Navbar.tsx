@@ -10,12 +10,10 @@ import { supabase } from "@/integrations/supabase/client";
 export function Navbar() {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [open, setOpen] = useState(false);
 
-  const fullName = user
-    ? `${user.user_metadata?.first_name || ""} ${user.user_metadata?.last_name || ""}`.trim()
-    : "";
+  const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : "";
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -46,8 +44,8 @@ export function Navbar() {
                 Showcase
               </Link>
               <NotificationsDropdown />
-              <Link to="/profile/$userId" params={{ userId: user.id }}>
-                <Avatar name={fullName} size={36} avatarUrl={user.user_metadata?.avatar_url} />
+              <Link to="/profile/$userId" params={{ userId: String(profile?.userId ?? "") }}>
+                <Avatar name={fullName} size={36} avatarUrl={profile?.avatarUrl} />
               </Link>
             </>
           ) : (
@@ -101,7 +99,7 @@ export function Navbar() {
                 </Link>
                 <Link
                   to="/profile/$userId"
-                  params={{ userId: user.id }}
+                  params={{ userId: String(profile?.userId ?? "") }}
                   onClick={() => setOpen(false)}
                   className="text-white"
                 >

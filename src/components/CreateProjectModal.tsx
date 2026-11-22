@@ -3,11 +3,7 @@ import { Modal } from "./Modal";
 import { Button } from "./Button";
 import { Input, Textarea, FieldLabel } from "./Input";
 import { SkillPicker } from "./SkillPicker";
-import {
-  createProjectWithSkills,
-  fetchConnectionsForUser,
-  sendConnectionRequest,
-} from "@/lib/data";
+import { createProjectWithSkills } from "@/lib/data";
 import { useToast } from "./Toast";
 
 export function CreateProjectModal({
@@ -18,13 +14,13 @@ export function CreateProjectModal({
 }: {
   open: boolean;
   onClose: () => void;
-  captainId: string;
+  captainId: number;
   onCreated: () => void;
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [have, setHave] = useState<string[]>([]);
-  const [need, setNeed] = useState<{ skill: string; note?: string }[]>([]);
+  const [need, setNeed] = useState<{ skill: string }[]>([]);
   const [link, setLink] = useState("");
   const { show } = useToast();
 
@@ -34,40 +30,26 @@ export function CreateProjectModal({
     setNeed((p) =>
       p.find((n) => n.skill === s) ? p.filter((n) => n.skill !== s) : [...p, { skill: s }],
     );
-  const setNote = (s: string, note: string) =>
-    setNeed((p) => p.map((n) => (n.skill === s ? { ...n, note } : n)));
 
   const create = async () => {
     if (!name.trim() || !description.trim()) {
       show("Please fill in project name and description");
       return;
     }
+    const trimmedLink = link.trim();
+    if (trimmedLink && !/^https?:\/\//i.test(trimmedLink)) {
+      show("Project link must start with http:// or https://");
+      return;
+    }
 
-    const projectId = await createProjectWithSkills({
+    await createProjectWithSkills({
       captainId,
       name: name.trim(),
       description: description.trim(),
-      projectLink: link.trim() || undefined,
+      projectLink: trimmedLink || undefined,
       have,
       need,
     });
-
-    // Send notifications to all connections about the new project
-    try {
-      const connections = await fetchConnectionsForUser(captainId);
-      await Promise.all(
-        connections.map((conn) =>
-          sendConnectionRequest({
-            fromUserId: captainId,
-            toUserId: conn.id,
-            projectId: projectId,
-            message: `I just created a new project: ${name.trim()}`,
-          }),
-        ),
-      );
-    } catch (error) {
-      console.error("Failed to notify connections:", error);
-    }
 
     show("Project created successfully");
     onCreated();
@@ -113,31 +95,17 @@ export function CreateProjectModal({
         <div>
           <FieldLabel>Need skills</FieldLabel>
           <SkillPicker selected={need.map((n) => n.skill)} onToggle={toggleNeed} />
-          {need.length > 0 && (
-            <div className="flex flex-col gap-2 mt-3">
-              {need.map((n) => (
-                <div key={n.skill}>
-                  <div className="text-[12px] text-[#E2E2E2] font-[Proza_Libre] mb-1">
-                    Note for {n.skill}
-                  </div>
-                  <Textarea
-                    rows={2}
-                    value={n.note || ""}
-                    onChange={(e) => setNote(n.skill, e.target.value)}
-                    placeholder="Optional note..."
-                  />
-                </div>
-              ))}
-            </div>
-          )}
         </div>
         <div>
           <FieldLabel>Project link (optional)</FieldLabel>
           <Input
             value={link}
             onChange={(e) => setLink(e.target.value)}
-            placeholder="GitHub, Figma, or any other link"
+            placeholder="https://github.com/..."
           />
+          <p className="text-[11px] text-[#A1A1A1] mt-1 font-[Proza_Libre]">
+            Must start with http:// or https://
+          </p>
         </div>
       </div>
       <div className="flex gap-2 mt-6">

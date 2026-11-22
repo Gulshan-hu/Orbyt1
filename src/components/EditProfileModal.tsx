@@ -6,7 +6,7 @@ import { SkillPicker } from "./SkillPicker";
 import { OtpInput } from "./OtpInput";
 import { UNIVERSITIES, MAJORS } from "@/lib/constants";
 import { updateUserProfile, type OrbytUser } from "@/lib/data";
-import { requestEmailChange, verifyEmailChangeOtp } from "@/lib/auth";
+import { requestEmailChange, verifyEmailChangeOtp, useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "./Toast";
 
@@ -35,6 +35,7 @@ export function EditProfileModal({
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(user.avatarUrl || null);
   const { show } = useToast();
+  const { refresh } = useAuth();
 
   // Email change verification
   const [verifying, setVerifying] = useState(false);
@@ -110,17 +111,7 @@ export function EditProfileModal({
       avatar_url: avatarUrl,
     });
 
-    // Update auth metadata for real-time sync
-    await supabase.auth.updateUser({
-      data: {
-        first_name: firstName.trim() || user.firstName,
-        last_name: lastName.trim() || user.lastName,
-        university: resolvedUni || user.university,
-        major,
-        avatar_url: avatarUrl,
-      },
-    });
-
+    await refresh();
     show("Profile updated successfully");
     onSaved();
     onClose();

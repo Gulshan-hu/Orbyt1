@@ -14,6 +14,7 @@ import {
   fetchAllProjects,
   type OrbytUser,
   type OrbytPendingRequest,
+  type OrbytProject,
 } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 
@@ -24,22 +25,22 @@ const TABS = ["My Connections", "Pending Requests"] as const;
 function ConnectionsPage() {
   const navigate = useNavigate();
   const { show } = useToast();
-  const { user, loading: authLoading } = useAuth();
+  const { user, userId, loading: authLoading } = useAuth();
   const [tab, setTab] = useState<(typeof TABS)[number]>("My Connections");
   const [pending, setPending] = useState<OrbytPendingRequest[]>([]);
   const [connections, setConnections] = useState<OrbytUser[]>([]);
-  const [projects, setProjects] = useState<any[]>([]);
+  const [projects, setProjects] = useState<OrbytProject[]>([]);
 
   useEffect(() => {
     if (!authLoading && !user) navigate({ to: "/login" });
   }, [user, authLoading, navigate]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     const load = async () => {
       const [conns, reqs, projs] = await Promise.all([
-        fetchConnectionsForUser(user.id),
-        fetchPendingRequests(user.id),
+        fetchConnectionsForUser(userId),
+        fetchPendingRequests(userId),
         fetchAllProjects(),
       ]);
       setConnections(conns);
@@ -47,16 +48,16 @@ function ConnectionsPage() {
       setProjects(projs);
     };
     load();
-  }, [user]);
+  }, [userId]);
 
   const handleAccept = async (req: OrbytPendingRequest) => {
-    await acceptConnectionRequest(req.id, req.fromUser.id, user!.id, req.projectId);
+    await acceptConnectionRequest(req.id);
     setConnections([...connections, req.fromUser]);
     setPending(pending.filter((p) => p.id !== req.id));
     show("Connection accepted!");
   };
 
-  const handleDecline = async (reqId: string) => {
+  const handleDecline = async (reqId: number) => {
     await rejectConnectionRequest(reqId);
     setPending(pending.filter((p) => p.id !== reqId));
     show("Request declined");
@@ -99,7 +100,7 @@ function ConnectionsPage() {
                 const n = `${c.firstName} ${c.lastName}`;
                 const sharedProject =
                   projects.find(
-                    (p) => p.memberIds.includes(c.id) && user && p.memberIds.includes(user.id),
+                    (p) => p.memberIds.includes(c.id) && userId != null && p.memberIds.includes(userId),
                   )?.name ||
                   projects[0]?.name ||
                   "Shared";
@@ -136,7 +137,7 @@ function ConnectionsPage() {
                         variant="ghost"
                         full
                         onClick={() =>
-                          navigate({ to: "/profile/$userId", params: { userId: c.id } })
+                          navigate({ to: "/profile/$userId", params: { userId: String(c.id) } })
                         }
                       >
                         View Profile

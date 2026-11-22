@@ -5,13 +5,14 @@ import { useAuth } from "@/lib/auth";
 export const Route = createFileRoute("/profile/me")({
   component: () => {
     const navigate = useNavigate();
-    const { user, loading } = useAuth();
+    const { user, userId, loading } = useAuth();
     useEffect(() => {
       if (!loading) {
         if (!user) navigate({ to: "/login" });
-        else navigate({ to: "/profile/$userId", params: { userId: user.id }, replace: true });
+        else if (userId != null)
+          navigate({ to: "/profile/$userId", params: { userId: String(userId) }, replace: true });
       }
-    }, [user, loading, navigate]);
+    }, [user, userId, loading, navigate]);
     return null;
   },
 });

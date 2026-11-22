@@ -17,19 +17,19 @@ export function JoinProjectModal({
   open: boolean;
   onClose: () => void;
   projectName: string;
-  projectId: string;
-  captainId: string;
-  skillsNeeded: { skill: string; note?: string }[];
+  projectId: number;
+  captainId: number;
+  skillsNeeded: { skill: string }[];
 }) {
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const { show } = useToast();
-  const { user } = useAuth();
+  const { userId } = useAuth();
 
   const handleSend = async () => {
-    if (!user || !selectedSkill) return;
+    if (!userId || !selectedSkill) return;
     try {
       await sendConnectionRequest({
-        fromUserId: user.id,
+        fromUserId: userId,
         toUserId: captainId,
         projectId: projectId,
         message: `I'd like to join as: ${selectedSkill}`,
@@ -77,9 +77,6 @@ export function JoinProjectModal({
                 </Tag>
                 {selectedSkill === item.skill && <span className="text-white">✓</span>}
               </div>
-              {item.note && (
-                <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-2">{item.note}</p>
-              )}
             </button>
           ))}
         </div>

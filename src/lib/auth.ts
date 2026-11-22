@@ -8,6 +8,9 @@ export interface OrbytProfile {
   firstName: string;
   lastName: string;
   email: string;
+  avatarUrl?: string;
+  university?: string;
+  major?: string;
   role: string;
   isBlocked: boolean;
 }
@@ -31,7 +34,7 @@ async function resolveProfile(authId: string): Promise<OrbytProfile | null> {
   inFlight = (async () => {
     const { data, error } = await supabase
       .from("users")
-      .select("user_id, first_name, last_name, email, role, is_blocked")
+      .select("user_id, first_name, last_name, email, avatar_url, university, major, role, is_blocked")
       .eq("auth_id", authId)
       .maybeSingle();
     inFlight = null;
@@ -41,6 +44,9 @@ async function resolveProfile(authId: string): Promise<OrbytProfile | null> {
       firstName: data.first_name,
       lastName: data.last_name,
       email: data.email,
+      avatarUrl: data.avatar_url ?? undefined,
+      university: data.university ?? undefined,
+      major: data.major ?? undefined,
       role: data.role,
       isBlocked: data.is_blocked,
     };
@@ -98,12 +104,23 @@ export function useAuth() {
     };
   }, [show]);
 
+  // Call after editing the current user's own orbyt.users row (name/avatar/etc.) so
+  // every useAuth() consumer picks up the change without waiting for the next auth
+  // event.
+  const refresh = async () => {
+    if (!session?.user) return;
+    clearProfileCache();
+    const p = await resolveProfile(session.user.id);
+    setProfile(p);
+  };
+
   return {
     session,
     user: session?.user ?? null,
     profile,
     userId: profile?.userId ?? null,
     loading,
+    refresh,
   };
 }
 

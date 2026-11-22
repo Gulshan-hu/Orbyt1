@@ -17,23 +17,32 @@ export function ConnectModal({
   onClose: () => void;
   projectName: string;
   captainName: string;
-  captainId?: string;
+  captainId?: number;
 }) {
   const [msg, setMsg] = useState("");
   const { show } = useToast();
-  const { user } = useAuth();
+  const { userId } = useAuth();
 
   const handleSend = async () => {
-    if (!user || !captainId) return;
-    await sendConnectionRequest({
-      fromUserId: user.id,
-      toUserId: captainId,
-      projectId: null,
-      message: msg.trim() || undefined,
-    });
-    show("Request sent!");
-    onClose();
-    setMsg("");
+    if (!userId || !captainId) return;
+    try {
+      await sendConnectionRequest({
+        fromUserId: userId,
+        toUserId: captainId,
+        projectId: null,
+        message: msg.trim() || undefined,
+      });
+      show("Request sent!");
+      onClose();
+      setMsg("");
+    } catch (error: unknown) {
+      const err = error as { message?: string; code?: string };
+      if (err?.code === "23505") {
+        show("Connection request already sent");
+      } else {
+        show("Failed to send request");
+      }
+    }
   };
 
   return (

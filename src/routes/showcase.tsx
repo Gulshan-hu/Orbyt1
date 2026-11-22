@@ -1,45 +1,78 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { ProjectCard } from "@/components/ProjectCard";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
+import { Tag } from "@/components/Tag";
 import { ProjectReviewModal } from "@/components/ProjectReviewModal";
-import {
-  fetchCompletedProjects,
-  fetchProjectsForUser,
-  addProjectToShowcase,
-  fetchProjectReviews,
-  type OrbytProject,
-  type OrbytProjectReview,
-} from "@/lib/data";
+import { fetchCompletedProjects, type OrbytShowcaseProject } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
-import { useToast } from "@/components/Toast";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/showcase")({ component: Showcase });
 
+function ShowcaseCard({
+  project,
+  onReview,
+}: {
+  project: OrbytShowcaseProject;
+  onReview: () => void;
+}) {
+  const skills = project.skillsText
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition">
+      <h3 className="text-white text-[17px]">{project.title}</h3>
+      <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6] line-clamp-3">
+        {project.description}
+      </p>
+      <div className="border-t border-[#2A2A2A] my-4" />
+      <div className="flex flex-wrap gap-1.5">
+        {skills.map((s) => (
+          <Tag key={s} small static>
+            {s}
+          </Tag>
+        ))}
+      </div>
+      <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-3">
+        Team: <span className="text-white">{project.teamMembersText || project.captainName}</span>
+      </p>
+      {project.avgReview != null && (
+        <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1">
+          ★ {project.avgReview.toFixed(1)} average review
+        </p>
+      )}
+      {project.link && (
+        <a
+          href={project.link}
+          target="_blank"
+          rel="noreferrer"
+          className="text-white text-[12px] font-[Proza_Libre] underline break-all mt-2 block"
+        >
+          {project.link}
+        </a>
+      )}
+      <Button full variant="ghost" className="mt-4" onClick={onReview}>
+        Write a Review
+      </Button>
+    </div>
+  );
+}
+
 function Showcase() {
-  const { user } = useAuth();
-  const { show } = useToast();
+  const { userId } = useAuth();
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [projects, setProjects] = useState<OrbytProject[]>([]);
-  const [myDoneProjects, setMyDoneProjects] = useState<OrbytProject[]>([]);
-  const [selectedProject, setSelectedProject] = useState<OrbytProject | null>(null);
+  const [projects, setProjects] = useState<OrbytShowcaseProject[]>([]);
+  const [selectedProject, setSelectedProject] = useState<OrbytShowcaseProject | null>(null);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [projectReviews, setProjectReviews] = useState<Record<string, OrbytProjectReview[]>>({});
 
   const loadProjects = async () => {
     setLoading(true);
     const completed = await fetchCompletedProjects();
     setProjects(completed);
-    if (user) {
-      const myProjects = await fetchProjectsForUser(user.id);
-      const done = myProjects.filter((p) => p.status === "done" && p.captainId === user.id);
-      setMyDoneProjects(done);
-    }
     setLoading(false);
   };
 
@@ -47,68 +80,24 @@ function Showcase() {
     loadProjects();
   }, []);
 
-  useEffect(() => {
-    if (!projects.length) return;
-
-    // Set up real-time subscription for project reviews
-    const channel = supabase
-      .channel("project-reviews")
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "project_reviews",
-        },
-        async (payload) => {
-          const projectId = payload.new.project_id;
-          if (projectId) {
-            const reviews = await fetchProjectReviews(projectId);
-            setProjectReviews((prev) => ({ ...prev, [projectId]: reviews }));
-          }
-        },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [projects]);
-
   const filtered = projects.filter((p) => {
     const q = search.toLowerCase();
-    return p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+    return p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
   });
 
-  const handleReview = (project: OrbytProject) => {
+  const handleReview = (project: OrbytShowcaseProject) => {
     setSelectedProject(project);
     setReviewModalOpen(true);
-  };
-
-  const handleAddToShowcase = async (projectId: string) => {
-    try {
-      await addProjectToShowcase(projectId);
-      show("Project added to showcase!");
-      setAddModalOpen(false);
-      loadProjects();
-    } catch (error) {
-      show("Failed to add project");
-    }
   };
 
   return (
     <DashboardLayout>
       <div className="flex flex-col gap-6">
-        <div className="flex justify-between items-start gap-4">
-          <div>
-            <h1 className="text-white text-[32px] font-[Unbounded] mb-2">Project Showcase</h1>
-            <p className="text-[#A1A1A1] text-[15px] font-[Proza_Libre]">
-              Explore completed projects from the community. Test them out and leave reviews!
-            </p>
-          </div>
-          {myDoneProjects.length > 0 && (
-            <Button onClick={() => setAddModalOpen(true)}>+ Add Project</Button>
-          )}
+        <div>
+          <h1 className="text-white text-[32px] font-[Unbounded] mb-2">Project Showcase</h1>
+          <p className="text-[#A1A1A1] text-[15px] font-[Proza_Libre]">
+            Explore completed projects from the community. Test them out and leave reviews!
+          </p>
         </div>
 
         <Input
@@ -131,20 +120,13 @@ function Showcase() {
         ) : (
           <div className="grid md:grid-cols-2 gap-4">
             {filtered.map((p) => (
-              <div key={p.id} className="relative">
-                <ProjectCard project={p} currentUserId={user?.id} />
-                <div className="mt-3">
-                  <Button full variant="ghost" onClick={() => handleReview(p)}>
-                    Write a Review
-                  </Button>
-                </div>
-              </div>
+              <ShowcaseCard key={p.id} project={p} onReview={() => handleReview(p)} />
             ))}
           </div>
         )}
       </div>
 
-      {selectedProject && user && (
+      {selectedProject && userId != null && (
         <ProjectReviewModal
           open={reviewModalOpen}
           onClose={() => {
@@ -153,44 +135,9 @@ function Showcase() {
             loadProjects();
           }}
           projectId={selectedProject.id}
-          projectName={selectedProject.name}
-          reviewerId={user.id}
+          projectName={selectedProject.title}
+          reviewerId={userId}
         />
-      )}
-
-      {addModalOpen && (
-        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-8 w-full max-w-[480px]">
-            <button
-              onClick={() => setAddModalOpen(false)}
-              aria-label="Close"
-              className="absolute top-4 right-4 w-8 h-8 inline-flex items-center justify-center rounded-full text-[#A1A1A1] hover:text-white hover:bg-[#2A2A2A] transition"
-            >
-              ×
-            </button>
-            <h2 className="text-white text-[20px] mb-5">Add to Showcase</h2>
-            <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mb-4">
-              Select a completed project to add to the showcase:
-            </p>
-            <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto">
-              {myDoneProjects.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => handleAddToShowcase(p.id)}
-                  className="text-left p-4 rounded-[12px] border border-[#2A2A2A] hover:border-[#E2E2E2] transition"
-                >
-                  <div className="text-white text-[15px] font-[Unbounded] mb-1">{p.name}</div>
-                  <p className="text-[#A1A1A1] text-[13px] font-[Proza_Libre] line-clamp-2">
-                    {p.description}
-                  </p>
-                </button>
-              ))}
-            </div>
-            <Button variant="ghost" full className="mt-4" onClick={() => setAddModalOpen(false)}>
-              Cancel
-            </Button>
-          </div>
-        </div>
       )}
     </DashboardLayout>
   );

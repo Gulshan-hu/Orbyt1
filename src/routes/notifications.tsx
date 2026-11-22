@@ -1,11 +1,19 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { useNotifications } from "@/lib/notifications";
+import { useNotifications, type Notification } from "@/lib/notifications";
 import { useAuth } from "@/lib/auth";
 import { relativeTime } from "@/lib/constants";
 
 export const Route = createFileRoute("/notifications")({ component: NotificationsPage });
+
+const ICONS: Record<Notification["type"], string> = {
+  connection_request: "👋",
+  connection_accepted: "✅",
+  new_member: "🧑‍🤝‍🧑",
+  status_change: "📊",
+  new_rating: "⭐",
+};
 
 function NotificationsPage() {
   const navigate = useNavigate();
@@ -16,32 +24,12 @@ function NotificationsPage() {
     if (!authLoading && !user) navigate({ to: "/login" });
   }, [user, authLoading, navigate]);
 
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case "connect_request_received":
-        return "👋";
-      case "connect_request_accepted":
-        return "✅";
-      case "friend_new_project":
-        return "🚀";
-      case "project_invite":
-        return "📨";
-      case "project_status_change":
-        return "📊";
-      default:
-        return "🔔";
-    }
-  };
-
-  const handleNotificationClick = async (notification: any) => {
+  const handleNotificationClick = async (notification: Notification) => {
     await markAsRead(notification.id);
-    if (notification.link) {
-      navigate({ to: notification.link as any });
-    }
   };
 
-  const unreadNotifications = notifications.filter((n) => !n.read);
-  const readNotifications = notifications.filter((n) => n.read);
+  const unreadNotifications = notifications.filter((n) => !n.isRead);
+  const readNotifications = notifications.filter((n) => n.isRead);
 
   return (
     <DashboardLayout>
@@ -85,19 +73,14 @@ function NotificationsPage() {
                       className="w-full text-left bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-5 hover:border-[#E2E2E2] transition"
                     >
                       <div className="flex gap-4">
-                        <div className="text-3xl flex-shrink-0">
-                          {getNotificationIcon(notification.type)}
-                        </div>
+                        <div className="text-3xl flex-shrink-0">{ICONS[notification.type] ?? "🔔"}</div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2 mb-1">
-                            <h3 className="text-white text-[16px] font-[Proza_Libre] font-medium">
-                              {notification.title}
-                            </h3>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-white text-[15px] font-[Proza_Libre] leading-[1.6]">
+                              {notification.content}
+                            </p>
                             <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0 mt-2" />
                           </div>
-                          <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] leading-[1.6]">
-                            {notification.message}
-                          </p>
                           <p className="text-[#666] text-[12px] font-[Proza_Libre] mt-2">
                             {relativeTime(notification.createdAt)}
                           </p>
@@ -121,14 +104,11 @@ function NotificationsPage() {
                     >
                       <div className="flex gap-4">
                         <div className="text-3xl flex-shrink-0 opacity-50">
-                          {getNotificationIcon(notification.type)}
+                          {ICONS[notification.type] ?? "🔔"}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="text-[#A1A1A1] text-[16px] font-[Proza_Libre] font-medium mb-1">
-                            {notification.title}
-                          </h3>
-                          <p className="text-[#666] text-[14px] font-[Proza_Libre] leading-[1.6]">
-                            {notification.message}
+                          <p className="text-[#A1A1A1] text-[15px] font-[Proza_Libre] leading-[1.6]">
+                            {notification.content}
                           </p>
                           <p className="text-[#555] text-[12px] font-[Proza_Libre] mt-2">
                             {relativeTime(notification.createdAt)}

@@ -23,7 +23,7 @@ export function ProjectDetailModal({
   isCaptain: boolean;
   onConnect: () => void;
   onEdit: () => void;
-  members?: Array<{ id: string; firstName: string; lastName: string }>;
+  members?: Array<{ id: number; firstName: string; lastName: string }>;
   onStatusChange?: () => void;
 }) {
   const displayMembers = members || [];
@@ -132,16 +132,11 @@ export function ProjectDetailModal({
         </div>
 
         <div className="text-[12px] text-[#A1A1A1] font-[Proza_Libre] mt-4 mb-1.5">✗ Need</div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {project.skillsNeed.map((n) => (
-            <div key={n.skill}>
-              <Tag small static>
-                {n.skill}
-              </Tag>
-              {n.note && (
-                <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1 ml-1">{n.note}</p>
-              )}
-            </div>
+            <Tag key={n.skill} small static>
+              {n.skill}
+            </Tag>
           ))}
         </div>
 
