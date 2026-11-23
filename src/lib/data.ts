@@ -167,7 +167,15 @@ async function loadConnectionCounts(): Promise<Map<number, number>> {
 }
 
 function rowToUser(
-  row: { user_id: number; first_name: string; last_name: string; email: string; university: string | null; major: string | null; avatar_url: string | null },
+  row: {
+    user_id: number;
+    first_name: string;
+    last_name: string;
+    email: string;
+    university: string | null;
+    major: string | null;
+    avatar_url: string | null;
+  },
   skills: string[],
   projectIds: number[],
   connectionCount: number,
@@ -189,12 +197,22 @@ function rowToUser(
 }
 
 function rowToProject(
-  row: { project_id: number; captain_id: number; title: string; description: string; link: string | null; status: string; created_at: string },
+  row: {
+    project_id: number;
+    captain_id: number;
+    title: string;
+    description: string;
+    link: string | null;
+    status: string;
+    created_at: string;
+  },
   have: string[],
   need: { skill: string }[],
   memberIds: number[],
 ): OrbytProject {
-  const allMembers = memberIds.includes(row.captain_id) ? memberIds : [row.captain_id, ...memberIds];
+  const allMembers = memberIds.includes(row.captain_id)
+    ? memberIds
+    : [row.captain_id, ...memberIds];
   return {
     id: row.project_id,
     captainId: row.captain_id,
@@ -285,7 +303,10 @@ export async function fetchProjectsForUser(userId: number): Promise<OrbytProject
   if (!rows?.length) return [];
   const ids = rows.map((r) => r.project_id);
   const [{ data: psRows }, { data: members }] = await Promise.all([
-    supabase.from("project_skills").select("project_id, skill_type, skills(skill_name)").in("project_id", ids),
+    supabase
+      .from("project_skills")
+      .select("project_id, skill_type, skills(skill_name)")
+      .in("project_id", ids),
     supabase.from("project_members").select("project_id, user_id").in("project_id", ids),
   ]);
   const haveMap = new Map<number, string[]>();
@@ -310,7 +331,12 @@ export async function fetchProjectsForUser(userId: number): Promise<OrbytProject
     memMap.set(r.project_id, a);
   }
   return rows.map((r) =>
-    rowToProject(r, haveMap.get(r.project_id) ?? [], needMap.get(r.project_id) ?? [], memMap.get(r.project_id) ?? []),
+    rowToProject(
+      r,
+      haveMap.get(r.project_id) ?? [],
+      needMap.get(r.project_id) ?? [],
+      memMap.get(r.project_id) ?? [],
+    ),
   );
 }
 
@@ -637,7 +663,10 @@ export async function fetchProjectReviews(projectId: number): Promise<OrbytProje
 }
 
 export async function fetchCompletedProjects(): Promise<OrbytShowcaseProject[]> {
-  const { data } = await supabase.from("v_showcase").select("*").order("project_id", { ascending: false });
+  const { data } = await supabase
+    .from("v_showcase")
+    .select("*")
+    .order("project_id", { ascending: false });
   return (data ?? []).map((r) => ({
     id: r.project_id,
     title: r.title,
@@ -653,6 +682,9 @@ export async function fetchCompletedProjects(): Promise<OrbytShowcaseProject[]> 
 // ---------- Matching (v_match_scores - no JS-side scoring any more) ----------
 
 export async function fetchProjectMatchScores(userId: number): Promise<Map<number, number>> {
-  const { data } = await supabase.from("v_match_scores").select("project_id, match_score").eq("user_id", userId);
+  const { data } = await supabase
+    .from("v_match_scores")
+    .select("project_id, match_score")
+    .eq("user_id", userId);
   return new Map((data ?? []).map((r) => [r.project_id, Number(r.match_score) || 0]));
 }

@@ -9,7 +9,12 @@ import { Logo } from "@/components/Logo";
 import { OtpInput } from "@/components/OtpInput";
 import { UNIVERSITIES, MAJORS } from "@/lib/constants";
 import { sendSignupOtp, verifySignupOtp, signInWithGoogle, useAuth } from "@/lib/auth";
-import { setUserSkills, createProjectWithSkills, fetchAllSkills, type OrbytSkill } from "@/lib/data";
+import {
+  setUserSkills,
+  createProjectWithSkills,
+  fetchAllSkills,
+  type OrbytSkill,
+} from "@/lib/data";
 import { useToast } from "@/components/Toast";
 
 export const Route = createFileRoute("/signup")({ component: Signup });

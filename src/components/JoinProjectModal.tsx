@@ -37,9 +37,10 @@ export function JoinProjectModal({
       show("Join request sent!");
       onClose();
       setSelectedSkill(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Join request error:", error);
-      if (error?.message?.includes("duplicate") || error?.code === "23505") {
+      const err = error as { message?: string; code?: string };
+      if (err?.message?.includes("duplicate") || err?.code === "23505") {
         show("Join request already sent");
       } else {
         show("Failed to send join request");

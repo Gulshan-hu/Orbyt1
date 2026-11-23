@@ -7,7 +7,12 @@ import { Input, Textarea, Select, FieldLabel } from "@/components/Input";
 import { Tag } from "@/components/Tag";
 import { Logo } from "@/components/Logo";
 import { UNIVERSITIES, MAJORS } from "@/lib/constants";
-import { setUserSkills, createProjectWithSkills, fetchAllSkills, type OrbytSkill } from "@/lib/data";
+import {
+  setUserSkills,
+  createProjectWithSkills,
+  fetchAllSkills,
+  type OrbytSkill,
+} from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/Toast";

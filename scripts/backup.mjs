@@ -73,7 +73,9 @@ async function main() {
     for (const { table_name } of tables) {
       const { rows } = await client.query(`SELECT * FROM public."${table_name}"`);
       writeFileSync(path.join(outDir, `${table_name}.json`), JSON.stringify(rows, null, 2));
-      console.log(`${table_name}: ${rows.length} row${rows.length === 1 ? "" : "s"} -> backups/${path.basename(outDir)}/${table_name}.json`);
+      console.log(
+        `${table_name}: ${rows.length} row${rows.length === 1 ? "" : "s"} -> backups/${path.basename(outDir)}/${table_name}.json`,
+      );
     }
 
     await client.query("COMMIT");

@@ -73,7 +73,9 @@ function NotificationsPage() {
                       className="w-full text-left bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-5 hover:border-[#E2E2E2] transition"
                     >
                       <div className="flex gap-4">
-                        <div className="text-3xl flex-shrink-0">{ICONS[notification.type] ?? "🔔"}</div>
+                        <div className="text-3xl flex-shrink-0">
+                          {ICONS[notification.type] ?? "🔔"}
+                        </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-white text-[15px] font-[Proza_Libre] leading-[1.6]">

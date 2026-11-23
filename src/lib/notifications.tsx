@@ -5,7 +5,12 @@ import { useAuth } from "./auth";
 export interface Notification {
   id: number;
   userId: number;
-  type: "connection_request" | "connection_accepted" | "new_member" | "status_change" | "new_rating";
+  type:
+    | "connection_request"
+    | "connection_accepted"
+    | "new_member"
+    | "status_change"
+    | "new_rating";
   content: string;
   isRead: boolean;
   createdAt: string;

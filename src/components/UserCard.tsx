@@ -24,9 +24,10 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
         projectId: null,
       });
       show("Connection request sent!");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Connection request error:", error);
-      if (error?.message?.includes("duplicate") || error?.code === "23505") {
+      const err = error as { message?: string; code?: string };
+      if (err?.message?.includes("duplicate") || err?.code === "23505") {
         show("Connection request already sent");
       } else {
         show("Failed to send request");

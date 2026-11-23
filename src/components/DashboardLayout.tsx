@@ -5,7 +5,7 @@ import { Avatar } from "./Avatar";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 
-const NAV = [
+const NAV: { to: "/dashboard" | "/profile/me" | "/connections"; label: string; icon: string }[] = [
   { to: "/dashboard", label: "Discover", icon: "M12 2l9 7-9 13L3 9z" },
   {
     to: "/profile/me",
@@ -51,7 +51,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           return (
             <Link
               key={n.to}
-              to={n.to as any}
+              to={n.to}
               onClick={() => setDrawerOpen(false)}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] text-[14px] font-[Proza_Libre] transition ${active ? "bg-[#1A1A1A] text-white border-l-2 border-white pl-3" : "text-[#A1A1A1] hover:bg-[#1A1A1A] hover:text-white"}`}
             >

@@ -91,7 +91,11 @@ export function ProjectCard({
             <span className="text-white text-[13px] font-[Proza_Libre]">{displayName}</span>
           </div>
           <div className="flex gap-2 mt-4">
-            <Link to="/profile/$userId" params={{ userId: String(project.captainId) }} className="flex-1">
+            <Link
+              to="/profile/$userId"
+              params={{ userId: String(project.captainId) }}
+              className="flex-1"
+            >
               <Button variant="ghost" full className="!text-[13px] !px-3 !py-2.5">
                 View Profile
               </Button>

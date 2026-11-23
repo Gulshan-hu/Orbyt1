@@ -34,7 +34,9 @@ async function resolveProfile(authId: string): Promise<OrbytProfile | null> {
   inFlight = (async () => {
     const { data, error } = await supabase
       .from("users")
-      .select("user_id, first_name, last_name, email, avatar_url, university, major, role, is_blocked")
+      .select(
+        "user_id, first_name, last_name, email, avatar_url, university, major, role, is_blocked",
+      )
       .eq("auth_id", authId)
       .maybeSingle();
     inFlight = null;

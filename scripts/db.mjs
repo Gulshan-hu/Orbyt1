@@ -69,7 +69,9 @@ const client = new Client({
 
 function printResult(result) {
   if (!result || typeof result.rowCount !== "number") return;
-  console.log(`\n-- ${result.command ?? "QUERY"} (${result.rowCount} row${result.rowCount === 1 ? "" : "s"}) --`);
+  console.log(
+    `\n-- ${result.command ?? "QUERY"} (${result.rowCount} row${result.rowCount === 1 ? "" : "s"}) --`,
+  );
   if (result.rows && result.rows.length > 0) console.table(result.rows);
 }
 

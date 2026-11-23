@@ -100,7 +100,8 @@ function ConnectionsPage() {
                 const n = `${c.firstName} ${c.lastName}`;
                 const sharedProject =
                   projects.find(
-                    (p) => p.memberIds.includes(c.id) && userId != null && p.memberIds.includes(userId),
+                    (p) =>
+                      p.memberIds.includes(c.id) && userId != null && p.memberIds.includes(userId),
                   )?.name ||
                   projects[0]?.name ||
                   "Shared";

@@ -81,7 +81,9 @@ export function NotificationsDropdown() {
                     }`}
                   >
                     <div className="flex gap-3">
-                      <div className="text-2xl flex-shrink-0">{ICONS[notification.type] ?? "🔔"}</div>
+                      <div className="text-2xl flex-shrink-0">
+                        {ICONS[notification.type] ?? "🔔"}
+                      </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-white text-[14px] font-[Proza_Libre]">

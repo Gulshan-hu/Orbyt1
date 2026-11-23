@@ -305,14 +305,12 @@ function ProfilePage() {
             setEditProject(p);
           }}
           onStatusChange={loadData}
-          members={
-            detailProject.memberIds
-              .map((id) => {
-                const m = connections.find((c) => c.id === id) || (id === user.id ? user : null);
-                return m ? { id: m.id, firstName: m.firstName, lastName: m.lastName } : null;
-              })
-              .filter((m): m is { id: number; firstName: string; lastName: string } => m !== null)
-          }
+          members={detailProject.memberIds
+            .map((id) => {
+              const m = connections.find((c) => c.id === id) || (id === user.id ? user : null);
+              return m ? { id: m.id, firstName: m.firstName, lastName: m.lastName } : null;
+            })
+            .filter((m): m is { id: number; firstName: string; lastName: string } => m !== null)}
         />
       )}
 
