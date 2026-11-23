@@ -235,10 +235,6 @@ function Signup() {
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  useEffect(() => {
-    fetchAllSkills().then(setSkills);
-  }, []);
-
   const goToVerify = async () => {
     const success = await sendCode();
     if (success) {
@@ -254,6 +250,9 @@ function Signup() {
       setOtpError("Incorrect or expired code. Try again.");
     } else {
       setOtpError("");
+      // skills is RLS-readable by authenticated users only - fetch it now that OTP
+      // verification has established a session, not on mount (step 1, pre-auth).
+      fetchAllSkills().then(setSkills);
       setStep(3);
     }
   };

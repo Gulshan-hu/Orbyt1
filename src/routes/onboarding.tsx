@@ -160,8 +160,12 @@ function Onboarding() {
   }, [user, authLoading, navigate]);
 
   useEffect(() => {
+    // skills is RLS-readable by authenticated users only - wait for the session to
+    // resolve rather than firing on mount, to avoid a request fired with the anon
+    // key during the brief window right after the OAuth redirect lands.
+    if (!userId) return;
     fetchAllSkills().then(setSkills);
-  }, []);
+  }, [userId]);
 
   // Check if user has already completed onboarding
   useEffect(() => {
