@@ -249,14 +249,10 @@ export async function fetchAllUsers(): Promise<OrbytUser[]> {
 export async function fetchUser(id: number): Promise<OrbytUser | null> {
   const { data: row } = await supabase.from("users").select("*").eq("user_id", id).maybeSingle();
   if (!row) return null;
-  const [{ data: sk }, { data: pm }, { data: conns }, { data: avg }] = await Promise.all([
+  const [{ data: sk }, { data: pm }, connectionCounts, { data: avg }] = await Promise.all([
     supabase.from("user_skills").select("skills(skill_name)").eq("user_id", id),
     supabase.from("project_members").select("project_id").eq("user_id", id),
-    supabase
-      .from("connections")
-      .select("connection_id")
-      .eq("status", "accepted")
-      .or(`sender_id.eq.${id},receiver_id.eq.${id}`),
+    loadConnectionCounts(),
     supabase.from("v_user_avg_rating").select("avg_overall").eq("user_id", id).maybeSingle(),
   ]);
   const skillNames = (sk ?? [])
@@ -266,7 +262,7 @@ export async function fetchUser(id: number): Promise<OrbytUser | null> {
     row,
     skillNames,
     (pm ?? []).map((p) => p.project_id),
-    (conns ?? []).length,
+    connectionCounts.get(id) ?? 0,
     Number(avg?.avg_overall) || 0,
   );
 }
@@ -341,12 +337,14 @@ export async function fetchProjectsForUser(userId: number): Promise<OrbytProject
 }
 
 export async function fetchConnectionsForUser(userId: number): Promise<OrbytUser[]> {
-  const { data: conns } = await supabase
-    .from("connections")
-    .select("sender_id, receiver_id")
-    .eq("status", "accepted")
-    .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`);
-  const otherIds = (conns ?? []).map((c) => (c.sender_id === userId ? c.receiver_id : c.sender_id));
+  const [{ data: asSender }, { data: asReceiver }] = await Promise.all([
+    supabase.from("connections").select("receiver_id").eq("status", "accepted").eq("sender_id", userId),
+    supabase.from("connections").select("sender_id").eq("status", "accepted").eq("receiver_id", userId),
+  ]);
+  const otherIds = [
+    ...(asSender ?? []).map((c) => c.receiver_id),
+    ...(asReceiver ?? []).map((c) => c.sender_id),
+  ];
   if (!otherIds.length) return [];
   const [{ data: users }, skills, members, avgRatings, cc] = await Promise.all([
     supabase.from("users").select("*").in("user_id", otherIds),
@@ -429,14 +427,16 @@ export async function fetchRatingsForUser(userId: number): Promise<OrbytRating[]
 }
 
 export async function fetchFriendsForUser(userId: number): Promise<OrbytUser[]> {
-  const { data: friendRows } = await supabase
-    .from("v_friends")
-    .select("user_id_1, user_id_2")
-    .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`);
+  const [{ data: asFirst }, { data: asSecond }] = await Promise.all([
+    supabase.from("v_friends").select("user_id_2").eq("user_id_1", userId),
+    supabase.from("v_friends").select("user_id_1").eq("user_id_2", userId),
+  ]);
 
-  if (!friendRows || friendRows.length === 0) return [];
-
-  const friendIds = friendRows.map((f) => (f.user_id_1 === userId ? f.user_id_2 : f.user_id_1));
+  const friendIds = [
+    ...(asFirst ?? []).map((f) => f.user_id_2),
+    ...(asSecond ?? []).map((f) => f.user_id_1),
+  ];
+  if (friendIds.length === 0) return [];
 
   const [{ data: users }, skills, avgRatings] = await Promise.all([
     supabase.from("users").select("*").in("user_id", friendIds),
