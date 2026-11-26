@@ -5,7 +5,12 @@ import { Avatar } from "./Avatar";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 
-const NAV: { to: "/dashboard" | "/profile/me" | "/connections"; label: string; icon: string }[] = [
+const NAV: {
+  to: "/dashboard" | "/profile/me" | "/connections" | "/admin";
+  label: string;
+  icon: string;
+  adminOnly?: boolean;
+}[] = [
   { to: "/dashboard", label: "Discover", icon: "M12 2l9 7-9 13L3 9z" },
   {
     to: "/profile/me",
@@ -16,6 +21,12 @@ const NAV: { to: "/dashboard" | "/profile/me" | "/connections"; label: string; i
     to: "/connections",
     label: "Connections",
     icon: "M8 11a4 4 0 100-8 4 4 0 000 8zm8 0a4 4 0 100-8 4 4 0 000 8zM2 21a6 6 0 0112 0M14 21a6 6 0 0110-4",
+  },
+  {
+    to: "/admin",
+    label: "Admin",
+    icon: "M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z",
+    adminOnly: true,
   },
 ];
 
@@ -46,7 +57,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </div>
       <div className="border-t border-[#2A2A2A] my-2" />
       <nav className="px-3 flex flex-col gap-1 flex-1">
-        {NAV.map((n) => {
+        {NAV.filter((n) => !n.adminOnly || profile.role === "admin").map((n) => {
           const active = path === n.to || (n.to === "/profile/me" && path.startsWith("/profile/"));
           return (
             <Link

@@ -338,8 +338,16 @@ export async function fetchProjectsForUser(userId: number): Promise<OrbytProject
 
 export async function fetchConnectionsForUser(userId: number): Promise<OrbytUser[]> {
   const [{ data: asSender }, { data: asReceiver }] = await Promise.all([
-    supabase.from("connections").select("receiver_id").eq("status", "accepted").eq("sender_id", userId),
-    supabase.from("connections").select("sender_id").eq("status", "accepted").eq("receiver_id", userId),
+    supabase
+      .from("connections")
+      .select("receiver_id")
+      .eq("status", "accepted")
+      .eq("sender_id", userId),
+    supabase
+      .from("connections")
+      .select("sender_id")
+      .eq("status", "accepted")
+      .eq("receiver_id", userId),
   ]);
   const otherIds = [
     ...(asSender ?? []).map((c) => c.receiver_id),
@@ -687,4 +695,59 @@ export async function fetchProjectMatchScores(userId: number): Promise<Map<numbe
     .select("project_id, match_score")
     .eq("user_id", userId);
   return new Map((data ?? []).map((r) => [r.project_id, Number(r.match_score) || 0]));
+}
+
+// ---------- Admin ----------
+
+export interface OrbytAdminUser {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  avatarUrl?: string;
+  role: string;
+  isBlocked: boolean;
+  createdAt: string;
+}
+
+export interface OrbytPlatformStats {
+  totalUsers: number;
+  totalProjects: number;
+  totalConnections: number;
+  totalRatings: number;
+}
+
+export async function fetchAllUsersForAdmin(): Promise<OrbytAdminUser[]> {
+  const { data } = await supabase
+    .from("users")
+    .select("user_id, first_name, last_name, email, avatar_url, role, is_blocked, created_at")
+    .order("created_at", { ascending: false });
+  return (data ?? []).map((u) => ({
+    id: u.user_id,
+    firstName: u.first_name,
+    lastName: u.last_name,
+    email: u.email,
+    avatarUrl: u.avatar_url ?? undefined,
+    role: u.role,
+    isBlocked: u.is_blocked,
+    createdAt: relativeTime(u.created_at),
+  }));
+}
+
+export async function setUserBlocked(userId: number, isBlocked: boolean) {
+  const { error } = await supabase
+    .from("users")
+    .update({ is_blocked: isBlocked })
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
+export async function fetchPlatformStats(): Promise<OrbytPlatformStats> {
+  const { data } = await supabase.from("v_platform_stats").select("*").maybeSingle();
+  return {
+    totalUsers: data?.total_users ?? 0,
+    totalProjects: data?.total_projects ?? 0,
+    totalConnections: data?.total_connections ?? 0,
+    totalRatings: data?.total_ratings ?? 0,
+  };
 }
