@@ -85,7 +85,9 @@ function ShowcaseCard({
             reviews.map((r) => (
               <div key={r.id} className="border border-[#2A2A2A] rounded-[10px] p-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-white text-[12px] font-[Proza_Libre]">{r.reviewerName}</span>
+                  <span className="text-white text-[12px] font-[Proza_Libre]">
+                    {r.reviewerName}
+                  </span>
                   <span className="inline-flex items-center gap-1 text-[#A1A1A1] text-[12px] font-[Proza_Libre]">
                     <svg
                       width="12"

@@ -32,7 +32,9 @@ function IconSvg({ path, size = 18 }: { path: string; size?: number }) {
 }
 
 function NotificationIcon({ type, size = 18 }: { type: Notification["type"]; size?: number }) {
-  return <IconSvg path={ICON_PATHS[type] ?? "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"} size={size} />;
+  return (
+    <IconSvg path={ICON_PATHS[type] ?? "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"} size={size} />
+  );
 }
 
 export function NotificationsDropdown() {
