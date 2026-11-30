@@ -38,13 +38,12 @@ function ShowcaseCard({
   };
 
   return (
-    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition">
+    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition flex flex-col">
       <h3 className="text-white text-[17px]">{project.title}</h3>
       <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6] line-clamp-3">
         {project.description}
       </p>
-      <div className="border-t border-[#2A2A2A] my-4" />
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5 mt-4">
         {skills.map((s) => (
           <Tag key={s} small static>
             {s}
@@ -58,9 +57,22 @@ function ShowcaseCard({
         <button
           type="button"
           onClick={toggleReviews}
-          className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1 underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-1 text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1 underline-offset-2 hover:underline"
         >
-          ★ {project.avgReview.toFixed(1)} average review — {showReviews ? "hide" : "show"} reviews
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+          </svg>
+          {project.avgReview.toFixed(1)} average review — {showReviews ? "hide" : "show"} reviews
         </button>
       )}
       {showReviews && (
@@ -73,8 +85,25 @@ function ShowcaseCard({
             reviews.map((r) => (
               <div key={r.id} className="border border-[#2A2A2A] rounded-[10px] p-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-white text-[12px] font-[Proza_Libre]">{r.reviewerName}</span>
-                  <span className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">★ {r.stars}</span>
+                  <span className="text-white text-[12px] font-[Proza_Libre]">
+                    {r.reviewerName}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[#A1A1A1] text-[12px] font-[Proza_Libre]">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+                    </svg>
+                    {r.stars}
+                  </span>
                 </div>
                 {r.comment && (
                   <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1">{r.comment}</p>
@@ -94,9 +123,11 @@ function ShowcaseCard({
           {project.link}
         </a>
       )}
-      <Button full variant="ghost" className="mt-4" onClick={onReview}>
-        Write a Review
-      </Button>
+      <div className="mt-auto pt-4">
+        <Button full variant="ghost" onClick={onReview}>
+          Write a Review
+        </Button>
+      </div>
     </div>
   );
 }

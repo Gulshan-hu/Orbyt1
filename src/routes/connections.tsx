@@ -112,7 +112,7 @@ function ConnectionsPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: index * 0.1 }}
                     whileHover={{ scale: 1.02, y: -4 }}
-                    className="bg-[#1A1A1A] rounded-[16px] p-6 border border-[#2A2A2A]"
+                    className="bg-[#1A1A1A] rounded-[16px] p-6 border border-[#2A2A2A] flex flex-col"
                   >
                     <div className="flex items-center gap-3">
                       <Avatar name={n} size={48} avatarUrl={c.avatarUrl} />
@@ -133,7 +133,7 @@ function ConnectionsPage() {
                         </Tag>
                       ))}
                     </div>
-                    <div className="mt-4">
+                    <div className="mt-auto pt-4">
                       <Button
                         variant="ghost"
                         full

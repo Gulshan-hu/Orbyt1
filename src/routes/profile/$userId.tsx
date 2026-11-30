@@ -260,16 +260,18 @@ function ProfilePage() {
                           </Tag>
                         ))}
                       </div>
-                      <Button
-                        variant="ghost"
-                        full
-                        className="mt-3 !text-[12px] !py-2"
-                        onClick={() =>
-                          navigate({ to: "/profile/$userId", params: { userId: String(c.id) } })
-                        }
-                      >
-                        View Profile
-                      </Button>
+                      <div className="mt-auto pt-3">
+                        <Button
+                          variant="ghost"
+                          full
+                          className="!text-[12px] !py-2"
+                          onClick={() =>
+                            navigate({ to: "/profile/$userId", params: { userId: String(c.id) } })
+                          }
+                        >
+                          View Profile
+                        </Button>
+                      </div>
                     </div>
                   );
                 })}

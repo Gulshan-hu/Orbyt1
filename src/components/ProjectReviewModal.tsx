@@ -63,9 +63,21 @@ export function ProjectReviewModal({
             type="button"
             onClick={() => setStars(n)}
             aria-label={`${n} star${n === 1 ? "" : "s"}`}
-            className={`text-[28px] leading-none transition ${n <= stars ? "text-white" : "text-[#2A2A2A] hover:text-[#A1A1A1]"}`}
+            className={`transition ${n <= stars ? "text-white" : "text-[#2A2A2A] hover:text-[#A1A1A1]"}`}
           >
-            ★
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+            </svg>
           </button>
         ))}
       </div>

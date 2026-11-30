@@ -76,7 +76,22 @@ export function JoinProjectModal({
                 <Tag small static>
                   {item.skill}
                 </Tag>
-                {selectedSkill === item.skill && <span className="text-white">✓</span>}
+                {selectedSkill === item.skill && (
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="text-white"
+                    aria-hidden="true"
+                  >
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                )}
               </div>
             </button>
           ))}

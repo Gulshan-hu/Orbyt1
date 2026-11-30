@@ -3,13 +3,39 @@ import { useNavigate } from "@tanstack/react-router";
 import { useNotifications, type Notification } from "@/lib/notifications";
 import { relativeTime } from "@/lib/constants";
 
-const ICONS: Record<Notification["type"], string> = {
-  connection_request: "👋",
-  connection_accepted: "✅",
-  new_member: "🧑‍🤝‍🧑",
-  status_change: "📊",
-  new_rating: "⭐",
+const ICON_PATHS: Record<Notification["type"], string> = {
+  connection_request: "M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0",
+  connection_accepted: "M20 6L9 17l-5-5",
+  new_member:
+    "M8 11a4 4 0 100-8 4 4 0 000 8zm8 0a4 4 0 100-8 4 4 0 000 8zM2 21a6 6 0 0112 0M14 21a6 6 0 0110-4",
+  status_change: "M4 20V10M12 20V4M20 20v-7",
+  new_rating:
+    "M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z",
 };
+
+function IconSvg({ path, size = 18 }: { path: string; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+function NotificationIcon({ type, size = 18 }: { type: Notification["type"]; size?: number }) {
+  return (
+    <IconSvg path={ICON_PATHS[type] ?? "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"} size={size} />
+  );
+}
 
 export function NotificationsDropdown() {
   const navigate = useNavigate();
@@ -66,7 +92,9 @@ export function NotificationsDropdown() {
             <div className="overflow-y-auto flex-1">
               {notifications.length === 0 ? (
                 <div className="p-8 text-center">
-                  <div className="text-4xl mb-3">🔔</div>
+                  <div className="flex justify-center text-[#A1A1A1] mb-3">
+                    <IconSvg path="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" size={32} />
+                  </div>
                   <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre]">
                     No notifications yet
                   </p>
@@ -81,8 +109,8 @@ export function NotificationsDropdown() {
                     }`}
                   >
                     <div className="flex gap-3">
-                      <div className="text-2xl flex-shrink-0">
-                        {ICONS[notification.type] ?? "🔔"}
+                      <div className="w-8 h-8 flex-shrink-0 rounded-full bg-[#2A2A2A] text-white flex items-center justify-center">
+                        <NotificationIcon type={notification.type} size={16} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
