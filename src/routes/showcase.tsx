@@ -5,7 +5,12 @@ import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { Tag } from "@/components/Tag";
 import { ProjectReviewModal } from "@/components/ProjectReviewModal";
-import { fetchCompletedProjects, type OrbytShowcaseProject } from "@/lib/data";
+import {
+  fetchCompletedProjects,
+  fetchProjectReviews,
+  type OrbytProjectReview,
+  type OrbytShowcaseProject,
+} from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/showcase")({ component: Showcase });
@@ -21,6 +26,16 @@ function ShowcaseCard({
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+
+  const [showReviews, setShowReviews] = useState(false);
+  const [reviews, setReviews] = useState<OrbytProjectReview[] | null>(null);
+
+  const toggleReviews = async () => {
+    if (!showReviews && reviews === null) {
+      setReviews(await fetchProjectReviews(project.id));
+    }
+    setShowReviews((v) => !v);
+  };
 
   return (
     <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition">
@@ -40,9 +55,34 @@ function ShowcaseCard({
         Team: <span className="text-white">{project.teamMembersText || project.captainName}</span>
       </p>
       {project.avgReview != null && (
-        <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1">
-          ★ {project.avgReview.toFixed(1)} average review
-        </p>
+        <button
+          type="button"
+          onClick={toggleReviews}
+          className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1 underline-offset-2 hover:underline"
+        >
+          ★ {project.avgReview.toFixed(1)} average review — {showReviews ? "hide" : "show"} reviews
+        </button>
+      )}
+      {showReviews && (
+        <div className="mt-2 flex flex-col gap-2">
+          {reviews === null ? (
+            <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">Loading reviews...</p>
+          ) : reviews.length === 0 ? (
+            <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">No reviews yet.</p>
+          ) : (
+            reviews.map((r) => (
+              <div key={r.id} className="border border-[#2A2A2A] rounded-[10px] p-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-white text-[12px] font-[Proza_Libre]">{r.reviewerName}</span>
+                  <span className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">★ {r.stars}</span>
+                </div>
+                {r.comment && (
+                  <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1">{r.comment}</p>
+                )}
+              </div>
+            ))
+          )}
+        </div>
       )}
       {project.link && (
         <a
