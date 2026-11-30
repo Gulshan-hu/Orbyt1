@@ -8,6 +8,30 @@ import { useToast } from "./Toast";
 import { sendConnectionRequest, type OrbytUser } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 
+function MatchOrSuggested({ score }: { score?: number }) {
+  if (score != null && score > 0) {
+    return (
+      <span className="inline-flex items-center gap-1 text-white text-[12px] font-[Proza_Libre]">
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z" />
+        </svg>
+        {score}% match
+      </span>
+    );
+  }
+  return <span className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">Suggested</span>;
+}
+
 export function UserCard({ user, recommended }: { user: OrbytUser; recommended?: boolean }) {
   const [sending, setSending] = useState(false);
   const { show } = useToast();
@@ -44,15 +68,13 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
         whileHover={{ scale: 1.02, y: -4 }}
-        className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 w-[300px] flex-shrink-0 snap-start"
+        className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 w-[300px] flex-shrink-0 snap-start flex flex-col"
       >
         <div className="flex justify-between">
           <span className="bg-[#2A2A2A] text-[#E2E2E2] rounded-[999px] px-3 py-1 text-[11px] font-[Proza_Libre]">
             User
           </span>
-          <span className="bg-[#2A2A2A] text-white rounded-[999px] px-3 py-1 text-[11px] font-[Proza_Libre]">
-            {user.matchScore != null ? `⚡ ${user.matchScore}% match` : "Suggested"}
-          </span>
+          <MatchOrSuggested score={user.matchScore} />
         </div>
         <div className="flex items-center gap-3 mt-4">
           <Avatar name={fullName} size={52} />
@@ -73,7 +95,7 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
         <div className="text-[12px] text-[#A1A1A1] font-[Proza_Libre] mt-3.5">
           {user.projectCount} projects
         </div>
-        <div className="flex gap-2 mt-4">
+        <div className="flex gap-2 mt-auto pt-4">
           <Link to="/profile/$userId" params={{ userId: String(user.id) }} className="flex-1">
             <Button variant="ghost" full className="!text-[13px] !px-3 !py-2.5">
               View Profile
@@ -99,7 +121,7 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.4 }}
       whileHover={{ scale: 1.02, y: -4 }}
-      className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition"
+      className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition flex flex-col"
     >
       <div className="flex items-center gap-3">
         <Avatar name={fullName} size={48} />
@@ -120,7 +142,7 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
       <div className="text-[12px] text-[#A1A1A1] font-[Proza_Libre] mt-4">
         {user.connectionCount} connections · {user.projectCount} projects
       </div>
-      <div className="flex gap-2 mt-4">
+      <div className="flex gap-2 mt-auto pt-4">
         <Link to="/profile/$userId" params={{ userId: String(user.id) }} className="flex-1">
           <Button variant="ghost" full>
             View Profile
