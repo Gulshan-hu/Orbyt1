@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { relativeTime } from "./constants";
 
 export interface OrbytUser {
-  id: string;
+  id: number;
   firstName: string;
   lastName: string;
   email: string;
@@ -17,24 +17,24 @@ export interface OrbytUser {
 }
 
 export interface OrbytProject {
-  id: string;
-  captainId: string;
+  id: number;
+  captainId: number;
   name: string;
   description: string;
   projectLink?: string;
   status: "looking_for_team" | "in_progress" | "done";
   createdAt: string;
   skillsHave: string[];
-  skillsNeed: { skill: string; note?: string }[];
-  memberIds: string[];
+  skillsNeed: { skill: string }[];
+  memberIds: number[];
   matchScore?: number;
 }
 
 export interface OrbytRating {
-  id: string;
-  fromUserId: string;
-  toUserId: string;
-  projectId: string;
+  id: number;
+  fromUserId: number;
+  toUserId: number;
+  projectId: number;
   overallScore: number;
   communication: number;
   timeliness: number;
@@ -45,44 +45,67 @@ export interface OrbytRating {
 }
 
 export interface OrbytProjectReview {
-  id: string;
-  projectId: string;
-  reviewerId: string;
+  id: number;
+  projectId: number;
+  reviewerId: number;
   reviewerName: string;
-  reviewText: string;
-  createdAt: string;
-}
-
-export interface OrbytTeammateReview {
-  id: string;
-  projectId: string;
-  fromUserId: string;
-  toUserId: string;
-  communication: number;
-  timeliness: number;
-  technicalSkill: number;
-  teamwork: number;
-  comment: string;
+  stars: number;
+  comment: string | null;
   createdAt: string;
 }
 
 export interface OrbytPendingRequest {
-  id: string;
+  id: number;
   fromUser: OrbytUser;
-  projectId: string | null;
+  projectId: number | null;
   projectName: string | null;
   message: string | null;
   createdAt: string;
 }
 
+export interface OrbytSkill {
+  id: number;
+  name: string;
+  category: string;
+}
+
+export interface OrbytShowcaseProject {
+  id: number;
+  title: string;
+  description: string;
+  link?: string;
+  captainName: string;
+  teamMembersText: string;
+  skillsText: string;
+  avgReview: number | null;
+}
+
+// ---------- Skills (src/lib/mock-data.ts is gone - this is the only source now) ----------
+
+export async function fetchAllSkills(): Promise<OrbytSkill[]> {
+  const { data } = await supabase.from("skills").select("*").order("category").order("skill_name");
+  return (data ?? []).map((s) => ({ id: s.skill_id, name: s.skill_name, category: s.category }));
+}
+
+async function resolveSkillIdMap(names: string[]): Promise<Map<string, number>> {
+  if (!names.length) return new Map();
+  const { data } = await supabase
+    .from("skills")
+    .select("skill_id, skill_name")
+    .in("skill_name", names);
+  return new Map((data ?? []).map((s) => [s.skill_name, s.skill_id]));
+}
+
 // ---------- Loaders ----------
 
-async function loadAllSkillsByUser() {
-  const { data } = await supabase.from("user_skills").select("user_id, skill");
-  const map = new Map<string, string[]>();
+async function loadAllSkillsByUser(): Promise<Map<number, string[]>> {
+  const { data } = await supabase.from("user_skills").select("user_id, skills(skill_name)");
+  const map = new Map<number, string[]>();
   for (const r of data ?? []) {
+    const name = (r as unknown as { skills: { skill_name: string } | null }).skills?.skill_name;
+    if (!name) continue;
     const arr = map.get(r.user_id) ?? [];
-    arr.push(r.skill);
+    arr.push(name);
     map.set(r.user_id, arr);
   }
   return map;
@@ -90,8 +113,8 @@ async function loadAllSkillsByUser() {
 
 async function loadProjectMembers() {
   const { data } = await supabase.from("project_members").select("project_id, user_id");
-  const byProject = new Map<string, string[]>();
-  const byUser = new Map<string, string[]>();
+  const byProject = new Map<number, number[]>();
+  const byUser = new Map<number, number[]>();
   for (const r of data ?? []) {
     const a = byProject.get(r.project_id) ?? [];
     a.push(r.user_id);
@@ -104,40 +127,69 @@ async function loadProjectMembers() {
 }
 
 async function loadProjectSkills() {
-  const [haveRes, needRes] = await Promise.all([
-    supabase.from("project_skills_have").select("project_id, skill"),
-    supabase.from("project_skills_need").select("project_id, skill, note"),
-  ]);
-  const have = new Map<string, string[]>();
-  for (const r of haveRes.data ?? []) {
-    const a = have.get(r.project_id) ?? [];
-    a.push(r.skill);
-    have.set(r.project_id, a);
-  }
-  const need = new Map<string, { skill: string; note?: string }[]>();
-  for (const r of needRes.data ?? []) {
-    const a = need.get(r.project_id) ?? [];
-    a.push({ skill: r.skill, note: r.note ?? undefined });
-    need.set(r.project_id, a);
+  const { data } = await supabase
+    .from("project_skills")
+    .select("project_id, skill_type, skills(skill_name)");
+  const have = new Map<number, string[]>();
+  const need = new Map<number, { skill: string }[]>();
+  for (const r of data ?? []) {
+    const name = (r as unknown as { skills: { skill_name: string } | null }).skills?.skill_name;
+    if (!name) continue;
+    if (r.skill_type === "have") {
+      const a = have.get(r.project_id) ?? [];
+      a.push(name);
+      have.set(r.project_id, a);
+    } else {
+      const a = need.get(r.project_id) ?? [];
+      a.push({ skill: name });
+      need.set(r.project_id, a);
+    }
   }
   return { have, need };
 }
 
+async function loadAverageRatings(): Promise<Map<number, number>> {
+  const { data } = await supabase.from("v_user_avg_rating").select("user_id, avg_overall");
+  return new Map((data ?? []).map((r) => [r.user_id, Number(r.avg_overall) || 0]));
+}
+
+async function loadConnectionCounts(): Promise<Map<number, number>> {
+  const { data } = await supabase
+    .from("connections")
+    .select("sender_id, receiver_id")
+    .eq("status", "accepted");
+  const cc = new Map<number, number>();
+  for (const c of data ?? []) {
+    cc.set(c.sender_id, (cc.get(c.sender_id) ?? 0) + 1);
+    cc.set(c.receiver_id, (cc.get(c.receiver_id) ?? 0) + 1);
+  }
+  return cc;
+}
+
 function rowToUser(
-  row: any,
+  row: {
+    user_id: number;
+    first_name: string;
+    last_name: string;
+    email: string;
+    university: string | null;
+    major: string | null;
+    avatar_url: string | null;
+  },
   skills: string[],
-  projectIds: string[],
+  projectIds: number[],
   connectionCount: number,
+  averageRating: number,
 ): OrbytUser {
   return {
-    id: row.id,
+    id: row.user_id,
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
-    university: row.university,
-    major: row.major,
+    university: row.university ?? "",
+    major: row.major ?? "",
     avatarUrl: row.avatar_url ?? undefined,
-    averageRating: Number(row.average_rating) || 0,
+    averageRating,
     skills,
     projectCount: projectIds.length,
     connectionCount,
@@ -145,22 +197,29 @@ function rowToUser(
 }
 
 function rowToProject(
-  row: any,
+  row: {
+    project_id: number;
+    captain_id: number;
+    title: string;
+    description: string;
+    link: string | null;
+    status: string;
+    created_at: string;
+  },
   have: string[],
-  need: { skill: string; note?: string }[],
-  memberIds: string[],
+  need: { skill: string }[],
+  memberIds: number[],
 ): OrbytProject {
-  // Ensure captain is included in memberIds
   const allMembers = memberIds.includes(row.captain_id)
     ? memberIds
     : [row.captain_id, ...memberIds];
   return {
-    id: row.id,
+    id: row.project_id,
     captainId: row.captain_id,
-    name: row.name,
+    name: row.title,
     description: row.description,
-    projectLink: row.project_link ?? undefined,
-    status: row.status || "looking_for_team",
+    projectLink: row.link ?? undefined,
+    status: (row.status as OrbytProject["status"]) || "looking_for_team",
     createdAt: relativeTime(row.created_at),
     skillsHave: have,
     skillsNeed: need,
@@ -169,37 +228,42 @@ function rowToProject(
 }
 
 export async function fetchAllUsers(): Promise<OrbytUser[]> {
-  const [{ data: users }, skills, members, { count: _ }] = await Promise.all([
+  const [{ data: users }, skills, members, avgRatings, cc] = await Promise.all([
     supabase.from("users").select("*"),
     loadAllSkillsByUser(),
     loadProjectMembers(),
-    Promise.resolve({ count: 0 }),
+    loadAverageRatings(),
+    loadConnectionCounts(),
   ]);
-  // Connection counts per user
-  const { data: conns } = await supabase.from("connections").select("user_a, user_b");
-  const cc = new Map<string, number>();
-  for (const c of conns ?? []) {
-    cc.set(c.user_a, (cc.get(c.user_a) ?? 0) + 1);
-    cc.set(c.user_b, (cc.get(c.user_b) ?? 0) + 1);
-  }
   return (users ?? []).map((u) =>
-    rowToUser(u, skills.get(u.id) ?? [], members.byUser.get(u.id) ?? [], cc.get(u.id) ?? 0),
+    rowToUser(
+      u,
+      skills.get(u.user_id) ?? [],
+      members.byUser.get(u.user_id) ?? [],
+      cc.get(u.user_id) ?? 0,
+      avgRatings.get(u.user_id) ?? 0,
+    ),
   );
 }
 
-export async function fetchUser(id: string): Promise<OrbytUser | null> {
-  const { data: row } = await supabase.from("users").select("*").eq("id", id).maybeSingle();
+export async function fetchUser(id: number): Promise<OrbytUser | null> {
+  const { data: row } = await supabase.from("users").select("*").eq("user_id", id).maybeSingle();
   if (!row) return null;
-  const [{ data: sk }, { data: pm }, { data: conns }] = await Promise.all([
-    supabase.from("user_skills").select("skill").eq("user_id", id),
+  const [{ data: sk }, { data: pm }, connectionCounts, { data: avg }] = await Promise.all([
+    supabase.from("user_skills").select("skills(skill_name)").eq("user_id", id),
     supabase.from("project_members").select("project_id").eq("user_id", id),
-    supabase.from("connections").select("user_a, user_b").or(`user_a.eq.${id},user_b.eq.${id}`),
+    loadConnectionCounts(),
+    supabase.from("v_user_avg_rating").select("avg_overall").eq("user_id", id).maybeSingle(),
   ]);
+  const skillNames = (sk ?? [])
+    .map((s) => (s as unknown as { skills: { skill_name: string } | null }).skills?.skill_name)
+    .filter((n): n is string => !!n);
   return rowToUser(
     row,
-    (sk ?? []).map((s) => s.skill),
+    skillNames,
     (pm ?? []).map((p) => p.project_id),
-    (conns ?? []).length,
+    connectionCounts.get(id) ?? 0,
+    Number(avg?.avg_overall) || 0,
   );
 }
 
@@ -212,15 +276,14 @@ export async function fetchAllProjects(): Promise<OrbytProject[]> {
   return (rows ?? []).map((r) =>
     rowToProject(
       r,
-      ps.have.get(r.id) ?? [],
-      ps.need.get(r.id) ?? [],
-      members.byProject.get(r.id) ?? [],
+      ps.have.get(r.project_id) ?? [],
+      ps.need.get(r.project_id) ?? [],
+      members.byProject.get(r.project_id) ?? [],
     ),
   );
 }
 
-export async function fetchProjectsForUser(userId: string): Promise<OrbytProject[]> {
-  // Projects where user is captain OR member
+export async function fetchProjectsForUser(userId: number): Promise<OrbytProject[]> {
   const { data: pmRows } = await supabase
     .from("project_members")
     .select("project_id")
@@ -230,95 +293,117 @@ export async function fetchProjectsForUser(userId: string): Promise<OrbytProject
     .from("projects")
     .select("*")
     .or(
-      `captain_id.eq.${userId}${memberProjectIds.length ? `,id.in.(${memberProjectIds.join(",")})` : ""}`,
+      `captain_id.eq.${userId}${memberProjectIds.length ? `,project_id.in.(${memberProjectIds.join(",")})` : ""}`,
     )
     .order("created_at", { ascending: false });
   if (!rows?.length) return [];
-  const ids = rows.map((r) => r.id);
-  const [{ data: have }, { data: need }, { data: members }] = await Promise.all([
-    supabase.from("project_skills_have").select("project_id, skill").in("project_id", ids),
-    supabase.from("project_skills_need").select("project_id, skill, note").in("project_id", ids),
+  const ids = rows.map((r) => r.project_id);
+  const [{ data: psRows }, { data: members }] = await Promise.all([
+    supabase
+      .from("project_skills")
+      .select("project_id, skill_type, skills(skill_name)")
+      .in("project_id", ids),
     supabase.from("project_members").select("project_id, user_id").in("project_id", ids),
   ]);
-  const haveMap = new Map<string, string[]>();
-  for (const r of have ?? []) {
-    const a = haveMap.get(r.project_id) ?? [];
-    a.push(r.skill);
-    haveMap.set(r.project_id, a);
+  const haveMap = new Map<number, string[]>();
+  const needMap = new Map<number, { skill: string }[]>();
+  for (const r of psRows ?? []) {
+    const name = (r as unknown as { skills: { skill_name: string } | null }).skills?.skill_name;
+    if (!name) continue;
+    if (r.skill_type === "have") {
+      const a = haveMap.get(r.project_id) ?? [];
+      a.push(name);
+      haveMap.set(r.project_id, a);
+    } else {
+      const a = needMap.get(r.project_id) ?? [];
+      a.push({ skill: name });
+      needMap.set(r.project_id, a);
+    }
   }
-  const needMap = new Map<string, { skill: string; note?: string }[]>();
-  for (const r of need ?? []) {
-    const a = needMap.get(r.project_id) ?? [];
-    a.push({ skill: r.skill, note: r.note ?? undefined });
-    needMap.set(r.project_id, a);
-  }
-  const memMap = new Map<string, string[]>();
+  const memMap = new Map<number, number[]>();
   for (const r of members ?? []) {
     const a = memMap.get(r.project_id) ?? [];
     a.push(r.user_id);
     memMap.set(r.project_id, a);
   }
   return rows.map((r) =>
-    rowToProject(r, haveMap.get(r.id) ?? [], needMap.get(r.id) ?? [], memMap.get(r.id) ?? []),
+    rowToProject(
+      r,
+      haveMap.get(r.project_id) ?? [],
+      needMap.get(r.project_id) ?? [],
+      memMap.get(r.project_id) ?? [],
+    ),
   );
 }
 
-export async function fetchConnectionsForUser(userId: string): Promise<OrbytUser[]> {
-  const { data: conns } = await supabase
-    .from("connections")
-    .select("user_a, user_b")
-    .or(`user_a.eq.${userId},user_b.eq.${userId}`);
-  const otherIds = (conns ?? []).map((c) => (c.user_a === userId ? c.user_b : c.user_a));
+export async function fetchConnectionsForUser(userId: number): Promise<OrbytUser[]> {
+  const [{ data: asSender }, { data: asReceiver }] = await Promise.all([
+    supabase
+      .from("connections")
+      .select("receiver_id")
+      .eq("status", "accepted")
+      .eq("sender_id", userId),
+    supabase
+      .from("connections")
+      .select("sender_id")
+      .eq("status", "accepted")
+      .eq("receiver_id", userId),
+  ]);
+  const otherIds = [
+    ...(asSender ?? []).map((c) => c.receiver_id),
+    ...(asReceiver ?? []).map((c) => c.sender_id),
+  ];
   if (!otherIds.length) return [];
-  const { data: users } = await supabase.from("users").select("*").in("id", otherIds);
-  const skills = await loadAllSkillsByUser();
-  const members = await loadProjectMembers();
-  const { data: allConns } = await supabase.from("connections").select("user_a, user_b");
-  const cc = new Map<string, number>();
-  for (const c of allConns ?? []) {
-    cc.set(c.user_a, (cc.get(c.user_a) ?? 0) + 1);
-    cc.set(c.user_b, (cc.get(c.user_b) ?? 0) + 1);
-  }
+  const [{ data: users }, skills, members, avgRatings, cc] = await Promise.all([
+    supabase.from("users").select("*").in("user_id", otherIds),
+    loadAllSkillsByUser(),
+    loadProjectMembers(),
+    loadAverageRatings(),
+    loadConnectionCounts(),
+  ]);
   return (users ?? []).map((u) =>
-    rowToUser(u, skills.get(u.id) ?? [], members.byUser.get(u.id) ?? [], cc.get(u.id) ?? 0),
+    rowToUser(
+      u,
+      skills.get(u.user_id) ?? [],
+      members.byUser.get(u.user_id) ?? [],
+      cc.get(u.user_id) ?? 0,
+      avgRatings.get(u.user_id) ?? 0,
+    ),
   );
 }
 
-export async function fetchPendingRequests(toUserId: string): Promise<OrbytPendingRequest[]> {
+export async function fetchPendingRequests(toUserId: number): Promise<OrbytPendingRequest[]> {
   const { data: reqs } = await supabase
-    .from("connection_requests")
+    .from("connections")
     .select("*")
-    .eq("to_user_id", toUserId)
+    .eq("receiver_id", toUserId)
     .eq("status", "pending")
     .order("created_at", { ascending: false });
   if (!reqs?.length) return [];
-  const userIds = [...new Set(reqs.map((r) => r.from_user_id))];
-  const projectIds = reqs.map((r) => r.project_id).filter(Boolean) as string[];
-  const [{ data: users }, { data: projs }, skills, members] = await Promise.all([
-    supabase.from("users").select("*").in("id", userIds),
+  const userIds = [...new Set(reqs.map((r) => r.sender_id))];
+  const projectIds = reqs.map((r) => r.project_id).filter((id): id is number => id != null);
+  const [{ data: users }, { data: projs }, skills, members, avgRatings, cc] = await Promise.all([
+    supabase.from("users").select("*").in("user_id", userIds),
     projectIds.length
-      ? supabase.from("projects").select("id, name").in("id", projectIds)
-      : Promise.resolve({ data: [] as any[] }),
+      ? supabase.from("projects").select("project_id, title").in("project_id", projectIds)
+      : Promise.resolve({ data: [] as { project_id: number; title: string }[] }),
     loadAllSkillsByUser(),
     loadProjectMembers(),
+    loadAverageRatings(),
+    loadConnectionCounts(),
   ]);
-  const userMap = new Map((users ?? []).map((u) => [u.id, u]));
-  const projMap = new Map((projs ?? []).map((p: any) => [p.id, p.name]));
-  const { data: allConns } = await supabase.from("connections").select("user_a, user_b");
-  const cc = new Map<string, number>();
-  for (const c of allConns ?? []) {
-    cc.set(c.user_a, (cc.get(c.user_a) ?? 0) + 1);
-    cc.set(c.user_b, (cc.get(c.user_b) ?? 0) + 1);
-  }
+  const userMap = new Map((users ?? []).map((u) => [u.user_id, u]));
+  const projMap = new Map((projs ?? []).map((p) => [p.project_id, p.title]));
   return reqs.map((r) => {
-    const u = userMap.get(r.from_user_id)!;
+    const u = userMap.get(r.sender_id)!;
     return {
-      id: r.id,
+      id: r.connection_id,
       fromUser: rowToUser(
         u,
-        skills.get(u.id) ?? [],
-        members.byUser.get(u.id) ?? [],
-        cc.get(u.id) ?? 0,
+        skills.get(u.user_id) ?? [],
+        members.byUser.get(u.user_id) ?? [],
+        cc.get(u.user_id) ?? 0,
+        avgRatings.get(u.user_id) ?? 0,
       ),
       projectId: r.project_id,
       projectName: r.project_id ? (projMap.get(r.project_id) ?? null) : null,
@@ -328,20 +413,20 @@ export async function fetchPendingRequests(toUserId: string): Promise<OrbytPendi
   });
 }
 
-export async function fetchRatingsForUser(userId: string): Promise<OrbytRating[]> {
+export async function fetchRatingsForUser(userId: number): Promise<OrbytRating[]> {
   const { data } = await supabase
     .from("ratings")
     .select("*")
-    .eq("to_user_id", userId)
+    .eq("rated_user_id", userId)
     .order("created_at", { ascending: false });
   return (data ?? []).map((r) => ({
-    id: r.id,
-    fromUserId: r.from_user_id,
-    toUserId: r.to_user_id,
+    id: r.rating_id,
+    fromUserId: r.rater_id,
+    toUserId: r.rated_user_id,
     projectId: r.project_id,
-    overallScore: r.overall_score,
+    overallScore: r.overall_stars,
     communication: r.communication,
-    timeliness: r.timeliness,
+    timeliness: r.punctuality,
     technicalSkill: r.technical_skill,
     teamwork: r.teamwork,
     comment: r.comment,
@@ -349,85 +434,107 @@ export async function fetchRatingsForUser(userId: string): Promise<OrbytRating[]
   }));
 }
 
+export async function fetchFriendsForUser(userId: number): Promise<OrbytUser[]> {
+  const [{ data: asFirst }, { data: asSecond }] = await Promise.all([
+    supabase.from("v_friends").select("user_id_2").eq("user_id_1", userId),
+    supabase.from("v_friends").select("user_id_1").eq("user_id_2", userId),
+  ]);
+
+  const friendIds = [
+    ...(asFirst ?? []).map((f) => f.user_id_2),
+    ...(asSecond ?? []).map((f) => f.user_id_1),
+  ];
+  if (friendIds.length === 0) return [];
+
+  const [{ data: users }, skills, avgRatings] = await Promise.all([
+    supabase.from("users").select("*").in("user_id", friendIds),
+    loadAllSkillsByUser(),
+    loadAverageRatings(),
+  ]);
+
+  return (users ?? []).map((u) =>
+    rowToUser(u, skills.get(u.user_id) ?? [], [], 0, avgRatings.get(u.user_id) ?? 0),
+  );
+}
+
 // ---------- Mutations ----------
 
 export async function createProjectWithSkills(args: {
-  captainId: string;
+  captainId: number;
   name: string;
   description: string;
   projectLink?: string;
   have: string[];
-  need: { skill: string; note?: string }[];
-}) {
+  need: { skill: string }[];
+}): Promise<number> {
   const { data: proj, error } = await supabase
     .from("projects")
     .insert({
       captain_id: args.captainId,
-      name: args.name,
+      title: args.name,
       description: args.description,
-      project_link: args.projectLink ?? null,
+      link: args.projectLink ?? null,
     })
     .select()
     .single();
   if (error || !proj) throw error;
-  const tasks: Promise<any>[] = [];
-  if (args.have.length)
-    tasks.push(
-      supabase
-        .from("project_skills_have")
-        .insert(args.have.map((s) => ({ project_id: proj.id, skill: s }))),
-    );
-  if (args.need.length)
-    tasks.push(
-      supabase
-        .from("project_skills_need")
-        .insert(
-          args.need.map((n) => ({ project_id: proj.id, skill: n.skill, note: n.note ?? null })),
-        ),
-    );
-  tasks.push(
-    supabase.from("project_members").insert({ project_id: proj.id, user_id: args.captainId }),
-  );
-  await Promise.all(tasks);
-  return proj.id as string;
+
+  const skillNames = [...new Set([...args.have, ...args.need.map((n) => n.skill)])];
+  const idMap = await resolveSkillIdMap(skillNames);
+  const rows: { project_id: number; skill_id: number; skill_type: string }[] = [];
+  for (const s of args.have) {
+    const id = idMap.get(s);
+    if (id) rows.push({ project_id: proj.project_id, skill_id: id, skill_type: "have" });
+  }
+  for (const n of args.need) {
+    const id = idMap.get(n.skill);
+    if (id) rows.push({ project_id: proj.project_id, skill_id: id, skill_type: "need" });
+  }
+  if (rows.length) await supabase.from("project_skills").insert(rows);
+
+  // No manual project_members insert: trg_projects_add_captain adds the captain.
+  return proj.project_id;
 }
 
 export async function updateProject(
-  id: string,
+  id: number,
   args: {
     name: string;
     description: string;
     projectLink?: string;
     have: string[];
-    need: { skill: string; note?: string }[];
+    need: { skill: string }[];
   },
 ) {
   await supabase
     .from("projects")
     .update({
-      name: args.name,
+      title: args.name,
       description: args.description,
-      project_link: args.projectLink ?? null,
+      link: args.projectLink ?? null,
     })
-    .eq("id", id);
-  await supabase.from("project_skills_have").delete().eq("project_id", id);
-  await supabase.from("project_skills_need").delete().eq("project_id", id);
-  if (args.have.length)
-    await supabase
-      .from("project_skills_have")
-      .insert(args.have.map((s) => ({ project_id: id, skill: s })));
-  if (args.need.length)
-    await supabase
-      .from("project_skills_need")
-      .insert(args.need.map((n) => ({ project_id: id, skill: n.skill, note: n.note ?? null })));
+    .eq("project_id", id);
+  await supabase.from("project_skills").delete().eq("project_id", id);
+  const skillNames = [...new Set([...args.have, ...args.need.map((n) => n.skill)])];
+  const idMap = await resolveSkillIdMap(skillNames);
+  const rows: { project_id: number; skill_id: number; skill_type: string }[] = [];
+  for (const s of args.have) {
+    const sid = idMap.get(s);
+    if (sid) rows.push({ project_id: id, skill_id: sid, skill_type: "have" });
+  }
+  for (const n of args.need) {
+    const sid = idMap.get(n.skill);
+    if (sid) rows.push({ project_id: id, skill_id: sid, skill_type: "need" });
+  }
+  if (rows.length) await supabase.from("project_skills").insert(rows);
 }
 
-export async function deleteProject(id: string) {
-  await supabase.from("projects").delete().eq("id", id);
+export async function deleteProject(id: number) {
+  await supabase.from("projects").delete().eq("project_id", id);
 }
 
 export async function updateUserProfile(
-  id: string,
+  id: number,
   args: {
     first_name: string;
     last_name: string;
@@ -446,88 +553,56 @@ export async function updateUserProfile(
       major: args.major,
       avatar_url: args.avatar_url,
     })
-    .eq("id", id);
-  await supabase.from("user_skills").delete().eq("user_id", id);
-  if (args.skills.length)
-    await supabase.from("user_skills").insert(args.skills.map((s) => ({ user_id: id, skill: s })));
+    .eq("user_id", id);
+  await setUserSkills(id, args.skills);
 }
 
-export async function setUserSkills(userId: string, skills: string[]) {
+export async function setUserSkills(userId: number, skills: string[]) {
   await supabase.from("user_skills").delete().eq("user_id", userId);
-  if (skills.length)
-    await supabase.from("user_skills").insert(skills.map((s) => ({ user_id: userId, skill: s })));
+  if (!skills.length) return;
+  const idMap = await resolveSkillIdMap(skills);
+  const rows = skills
+    .map((s) => idMap.get(s))
+    .filter((id): id is number => id != null)
+    .map((skill_id) => ({ user_id: userId, skill_id }));
+  if (rows.length) await supabase.from("user_skills").insert(rows);
 }
 
 export async function sendConnectionRequest(args: {
-  fromUserId: string;
-  toUserId: string;
-  projectId?: string | null;
+  fromUserId: number;
+  toUserId: number;
+  projectId?: number | null;
   message?: string;
 }) {
-  const { error } = await supabase.from("connection_requests").insert({
-    from_user_id: args.fromUserId,
-    to_user_id: args.toUserId,
+  const { error } = await supabase.from("connections").insert({
+    sender_id: args.fromUserId,
+    receiver_id: args.toUserId,
     project_id: args.projectId ?? null,
     message: args.message ?? null,
   });
   if (error) throw error;
 }
 
-export async function acceptConnectionRequest(
-  reqId: string,
-  fromUserId: string,
-  toUserId: string,
-  projectId: string | null,
-) {
-  await supabase.from("connection_requests").update({ status: "accepted" }).eq("id", reqId);
-  const [a, b] = [fromUserId, toUserId].sort();
-  await supabase.from("connections").insert({ user_a: a, user_b: b, project_id: projectId });
+export async function acceptConnectionRequest(connectionId: number) {
+  const { error } = await supabase
+    .from("connections")
+    .update({ status: "accepted" })
+    .eq("connection_id", connectionId);
+  if (error) throw error;
 }
 
-export async function rejectConnectionRequest(reqId: string) {
-  await supabase.from("connection_requests").update({ status: "rejected" }).eq("id", reqId);
-}
-
-export async function fetchFriendsForUser(userId: string): Promise<OrbytUser[]> {
-  const { data: friendRows } = await supabase
-    .from("friends")
-    .select("user_a, user_b")
-    .or(`user_a.eq.${userId},user_b.eq.${userId}`);
-
-  if (!friendRows || friendRows.length === 0) return [];
-
-  const friendIds = friendRows.map((f) => (f.user_a === userId ? f.user_b : f.user_a));
-
-  const [{ data: users }, { data: skills }] = await Promise.all([
-    supabase.from("users").select("*").in("id", friendIds),
-    supabase.from("user_skills").select("user_id, skill").in("user_id", friendIds),
-  ]);
-
-  const skillsMap = (skills ?? []).reduce((acc: Record<string, string[]>, s: any) => {
-    if (!acc[s.user_id]) acc[s.user_id] = [];
-    acc[s.user_id].push(s.skill);
-    return acc;
-  }, {});
-
-  return (users ?? []).map((u: any) => ({
-    id: u.id,
-    firstName: u.first_name,
-    lastName: u.last_name,
-    email: u.email,
-    university: u.university,
-    major: u.major,
-    avatarUrl: u.avatar_url,
-    averageRating: u.average_rating,
-    skills: skillsMap[u.id] || [],
-    projectCount: 0,
-    connectionCount: 0,
-  }));
+export async function rejectConnectionRequest(connectionId: number) {
+  const { error } = await supabase
+    .from("connections")
+    .update({ status: "rejected" })
+    .eq("connection_id", connectionId);
+  if (error) throw error;
 }
 
 export async function submitRating(args: {
-  fromUserId: string;
-  toUserId: string;
-  projectId: string;
+  fromUserId: number;
+  toUserId: number;
+  projectId: number;
   overall: number;
   communication: number;
   timeliness: number;
@@ -536,146 +611,143 @@ export async function submitRating(args: {
   comment: string;
 }) {
   const { error } = await supabase.from("ratings").insert({
-    from_user_id: args.fromUserId,
-    to_user_id: args.toUserId,
+    rater_id: args.fromUserId,
+    rated_user_id: args.toUserId,
     project_id: args.projectId,
-    overall_score: args.overall,
+    overall_stars: args.overall,
     communication: args.communication,
-    timeliness: args.timeliness,
+    punctuality: args.timeliness,
     technical_skill: args.technicalSkill,
     teamwork: args.teamwork,
     comment: args.comment,
   });
-  if (error) throw error;
+  if (error) {
+    if (error.message?.includes("Rating rejected")) {
+      throw new Error("You need an accepted connection with this person before you can rate them.");
+    }
+    throw error;
+  }
 }
 
 export async function updateProjectStatus(
-  projectId: string,
+  projectId: number,
   status: "looking_for_team" | "in_progress" | "done",
 ) {
-  const { error } = await supabase.from("projects").update({ status }).eq("id", projectId);
+  const { error } = await supabase.from("projects").update({ status }).eq("project_id", projectId);
   if (error) throw error;
 }
 
 export async function submitProjectReview(
-  projectId: string,
-  reviewerId: string,
-  reviewText: string,
+  projectId: number,
+  reviewerId: number,
+  stars: number,
+  comment?: string,
 ) {
   const { error } = await supabase.from("project_reviews").insert({
     project_id: projectId,
     reviewer_id: reviewerId,
-    review_text: reviewText,
+    stars,
+    comment: comment?.trim() || null,
   });
   if (error) throw error;
 }
 
-export async function submitTeammateReview(args: {
-  projectId: string;
-  fromUserId: string;
-  toUserId: string;
-  communication: number;
-  timeliness: number;
-  technicalSkill: number;
-  teamwork: number;
-  comment: string;
-}) {
-  const { error } = await supabase.from("teammate_reviews").insert({
-    project_id: args.projectId,
-    from_user_id: args.fromUserId,
-    to_user_id: args.toUserId,
-    communication: args.communication,
-    timeliness: args.timeliness,
-    technical_skill: args.technicalSkill,
-    teamwork: args.teamwork,
-    comment: args.comment,
-  });
-  if (error) throw error;
-}
-
-export async function fetchProjectReviews(projectId: string): Promise<OrbytProjectReview[]> {
+export async function fetchProjectReviews(projectId: number): Promise<OrbytProjectReview[]> {
   const { data } = await supabase
     .from("project_reviews")
-    .select("*, users!reviewer_id(first_name, last_name)")
+    .select("*, users!fk_project_reviews_user(first_name, last_name)")
     .eq("project_id", projectId)
     .order("created_at", { ascending: false });
 
-  return (data ?? []).map((r: any) => ({
-    id: r.id,
+  return (data ?? []).map((r) => ({
+    id: r.review_id,
     projectId: r.project_id,
     reviewerId: r.reviewer_id,
     reviewerName: `${r.users.first_name} ${r.users.last_name}`,
-    reviewText: r.review_text,
+    stars: r.stars,
+    comment: r.comment,
     createdAt: relativeTime(r.created_at),
   }));
 }
 
-export async function fetchCompletedProjects(): Promise<OrbytProject[]> {
-  const [{ data: rows }, members, ps] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("*")
-      .eq("status", "done")
-      .eq("in_showcase", true)
-      .order("created_at", { ascending: false }),
-    loadProjectMembers(),
-    loadProjectSkills(),
-  ]);
-  return (rows ?? []).map((r) =>
-    rowToProject(
-      r,
-      ps.have.get(r.id) ?? [],
-      ps.need.get(r.id) ?? [],
-      members.byProject.get(r.id) ?? [],
-    ),
-  );
+export async function fetchCompletedProjects(): Promise<OrbytShowcaseProject[]> {
+  const { data } = await supabase
+    .from("v_showcase")
+    .select("*")
+    .order("project_id", { ascending: false });
+  return (data ?? []).map((r) => ({
+    id: r.project_id,
+    title: r.title,
+    description: r.description,
+    link: r.link ?? undefined,
+    captainName: r.captain_name,
+    teamMembersText: r.team_members ?? "",
+    skillsText: r.skills ?? "",
+    avgReview: r.avg_review ?? null,
+  }));
 }
 
-export async function addProjectToShowcase(projectId: string) {
+// ---------- Matching (v_match_scores - no JS-side scoring any more) ----------
+
+export async function fetchProjectMatchScores(userId: number): Promise<Map<number, number>> {
+  const { data } = await supabase
+    .from("v_match_scores")
+    .select("project_id, match_score")
+    .eq("user_id", userId);
+  return new Map((data ?? []).map((r) => [r.project_id, Number(r.match_score) || 0]));
+}
+
+// ---------- Admin ----------
+
+export interface OrbytAdminUser {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  avatarUrl?: string;
+  role: string;
+  isBlocked: boolean;
+  createdAt: string;
+}
+
+export interface OrbytPlatformStats {
+  totalUsers: number;
+  totalProjects: number;
+  totalConnections: number;
+  totalRatings: number;
+}
+
+export async function fetchAllUsersForAdmin(): Promise<OrbytAdminUser[]> {
+  const { data } = await supabase
+    .from("users")
+    .select("user_id, first_name, last_name, email, avatar_url, role, is_blocked, created_at")
+    .order("created_at", { ascending: false });
+  return (data ?? []).map((u) => ({
+    id: u.user_id,
+    firstName: u.first_name,
+    lastName: u.last_name,
+    email: u.email,
+    avatarUrl: u.avatar_url ?? undefined,
+    role: u.role,
+    isBlocked: u.is_blocked,
+    createdAt: relativeTime(u.created_at),
+  }));
+}
+
+export async function setUserBlocked(userId: number, isBlocked: boolean) {
   const { error } = await supabase
-    .from("projects")
-    .update({ in_showcase: true })
-    .eq("id", projectId);
+    .from("users")
+    .update({ is_blocked: isBlocked })
+    .eq("user_id", userId);
   if (error) throw error;
 }
 
-// ---------- Matching ----------
-
-export function projectMatchScore(myskills: string[], project: OrbytProject): number {
-  if (!project.skillsNeed.length) return 0;
-  const mine = new Set(myskills);
-
-  // Calculate how many of the project's needed skills you have
-  const matchedNeeds = project.skillsNeed.filter((n) => mine.has(n.skill)).length;
-
-  // Higher score if you match more of what they need
-  const needScore = (matchedNeeds / project.skillsNeed.length) * 100;
-
-  // Bonus: if you have skills they already have (can contribute more)
-  const haveSet = new Set(project.skillsHave);
-  const matchedHave = myskills.filter((s) => haveSet.has(s)).length;
-  const haveBonus =
-    project.skillsHave.length > 0 ? (matchedHave / project.skillsHave.length) * 20 : 0;
-
-  // Weighted score: 80% based on needed skills, 20% bonus for matching existing skills
-  return Math.min(100, Math.round(needScore * 0.8 + haveBonus));
-}
-
-export function userMatchScore(myskills: string[], otherSkills: string[]): number {
-  if (!otherSkills.length || !myskills.length) return 0;
-
-  const mine = new Set(myskills);
-  const theirs = new Set(otherSkills);
-
-  // Skills they have that you don't (complementary - they can teach you)
-  const complementary = otherSkills.filter((s) => !mine.has(s)).length;
-
-  // Skills you both have (common ground - easier collaboration)
-  const overlap = otherSkills.filter((s) => mine.has(s)).length;
-
-  // Balanced score: 60% complementary (diversity), 40% overlap (common ground)
-  const complementaryScore = (complementary / otherSkills.length) * 60;
-  const overlapScore = (overlap / otherSkills.length) * 40;
-
-  return Math.round(complementaryScore + overlapScore);
+export async function fetchPlatformStats(): Promise<OrbytPlatformStats> {
+  const { data } = await supabase.from("v_platform_stats").select("*").maybeSingle();
+  return {
+    totalUsers: data?.total_users ?? 0,
+    totalProjects: data?.total_projects ?? 0,
+    totalConnections: data?.total_connections ?? 0,
+    totalRatings: data?.total_ratings ?? 0,
+  };
 }

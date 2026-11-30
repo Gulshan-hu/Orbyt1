@@ -9,8 +9,7 @@ import { UserCard } from "@/components/UserCard";
 import {
   fetchAllProjects,
   fetchAllUsers,
-  projectMatchScore,
-  userMatchScore,
+  fetchProjectMatchScores,
   type OrbytProject,
   type OrbytUser,
 } from "@/lib/data";
@@ -23,7 +22,7 @@ const STATUS_FILTERS = ["All Status", "Looking for Team", "In Progress", "Done"]
 
 function Dashboard() {
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
+  const { user, userId, loading: authLoading } = useAuth();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>("All Status");
@@ -31,55 +30,52 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<OrbytProject[]>([]);
   const [users, setUsers] = useState<OrbytUser[]>([]);
-  const [mySkills, setMySkills] = useState<string[]>([]);
 
   useEffect(() => {
     if (!authLoading && !user) navigate({ to: "/login" });
   }, [user, authLoading, navigate]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     const load = async () => {
       setLoading(true);
-      const [allProjects, allUsers] = await Promise.all([fetchAllProjects(), fetchAllUsers()]);
-      const me = allUsers.find((u) => u.id === user.id);
-      setMySkills(me?.skills || []);
+      const [allProjects, allUsers, matchScores] = await Promise.all([
+        fetchAllProjects(),
+        fetchAllUsers(),
+        fetchProjectMatchScores(userId),
+      ]);
 
-      // Filter out own projects and add match scores
+      // Filter out own projects and attach match scores (from v_match_scores).
       const projectsWithScores = allProjects
-        .filter((p) => p.captainId !== user.id)
-        .map((p) => ({ ...p, matchScore: projectMatchScore(me?.skills || [], p) }));
+        .filter((p) => p.captainId !== userId)
+        .map((p) => ({ ...p, matchScore: matchScores.get(p.id) }));
 
-      // Filter out self and add match scores
-      const usersWithScores = allUsers
-        .filter((u) => u.id !== user.id)
-        .map((u) => ({ ...u, matchScore: userMatchScore(me?.skills || [], u.skills) }));
+      // No user-to-user matching view exists in the schema - "recommended users"
+      // falls back to existing connections as a simple, DB-sourced ordering signal
+      // instead of a JS-computed skill-overlap score.
+      const usersWithoutSelf = allUsers
+        .filter((u) => u.id !== userId)
+        .slice()
+        .sort((a, b) => b.connectionCount - a.connectionCount);
 
       setProjects(projectsWithScores);
-      setUsers(usersWithScores);
+      setUsers(usersWithoutSelf);
       setLoading(false);
     };
     load();
-  }, [user]);
+  }, [userId]);
 
   const recommendedProjects = useMemo(
     () =>
       projects
         .filter((p) => p.status !== "done")
         .slice()
-        .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0))
+        .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))
         .slice(0, 4),
     [projects],
   );
 
-  const recommendedUsers = useMemo(
-    () =>
-      users
-        .slice()
-        .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0))
-        .slice(0, 4),
-    [users],
-  );
+  const recommendedUsers = useMemo(() => users.slice(0, 4), [users]);
 
   const filteredProjects = useMemo(() => {
     const q = search.toLowerCase();

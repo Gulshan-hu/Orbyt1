@@ -1,36 +1,24 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useNotifications } from "@/lib/notifications";
+import { useNotifications, type Notification } from "@/lib/notifications";
 import { relativeTime } from "@/lib/constants";
+
+const ICONS: Record<Notification["type"], string> = {
+  connection_request: "👋",
+  connection_accepted: "✅",
+  new_member: "🧑‍🤝‍🧑",
+  status_change: "📊",
+  new_rating: "⭐",
+};
 
 export function NotificationsDropdown() {
   const navigate = useNavigate();
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const [open, setOpen] = useState(false);
 
-  const handleNotificationClick = async (notification: any) => {
+  const handleNotificationClick = async (notification: Notification) => {
     await markAsRead(notification.id);
-    if (notification.link) {
-      navigate({ to: notification.link as any });
-    }
     setOpen(false);
-  };
-
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case "connect_request_received":
-        return "👋";
-      case "connect_request_accepted":
-        return "✅";
-      case "friend_new_project":
-        return "🚀";
-      case "project_invite":
-        return "📨";
-      case "project_status_change":
-        return "📊";
-      default:
-        return "🔔";
-    }
   };
 
   return (
@@ -89,25 +77,22 @@ export function NotificationsDropdown() {
                     key={notification.id}
                     onClick={() => handleNotificationClick(notification)}
                     className={`w-full text-left p-4 border-b border-[#2A2A2A] hover:bg-[#1A1A1A] transition ${
-                      !notification.read ? "bg-[#1A1A1A]/50" : ""
+                      !notification.isRead ? "bg-[#1A1A1A]/50" : ""
                     }`}
                   >
                     <div className="flex gap-3">
                       <div className="text-2xl flex-shrink-0">
-                        {getNotificationIcon(notification.type)}
+                        {ICONS[notification.type] ?? "🔔"}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-white text-[14px] font-[Proza_Libre] font-medium">
-                            {notification.title}
-                          </h4>
-                          {!notification.read && (
+                          <p className="text-white text-[14px] font-[Proza_Libre]">
+                            {notification.content}
+                          </p>
+                          {!notification.isRead && (
                             <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0 mt-1" />
                           )}
                         </div>
-                        <p className="text-[#A1A1A1] text-[13px] font-[Proza_Libre] mt-1 line-clamp-2">
-                          {notification.message}
-                        </p>
                         <p className="text-[#666] text-[11px] font-[Proza_Libre] mt-1">
                           {relativeTime(notification.createdAt)}
                         </p>
@@ -122,7 +107,7 @@ export function NotificationsDropdown() {
               <div className="p-3 border-t border-[#2A2A2A] text-center">
                 <button
                   onClick={() => {
-                    navigate({ to: "/notifications" as any });
+                    navigate({ to: "/notifications" });
                     setOpen(false);
                   }}
                   className="text-[#A1A1A1] hover:text-white text-[13px] font-[Proza_Libre] transition"

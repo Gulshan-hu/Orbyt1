@@ -6,8 +6,13 @@ import { Button } from "@/components/Button";
 import { Input, Textarea, Select, FieldLabel } from "@/components/Input";
 import { Tag } from "@/components/Tag";
 import { Logo } from "@/components/Logo";
-import { SKILL_CATEGORIES, UNIVERSITIES, MAJORS } from "@/lib/constants";
-import { setUserSkills, createProjectWithSkills } from "@/lib/data";
+import { UNIVERSITIES, MAJORS } from "@/lib/constants";
+import {
+  setUserSkills,
+  createProjectWithSkills,
+  fetchAllSkills,
+  type OrbytSkill,
+} from "@/lib/data";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/Toast";
@@ -25,7 +30,6 @@ interface FormData {
   projectDesc: string;
   projectHave: string[];
   projectNeed: string[];
-  projectNeedNotes: Record<string, string>;
   projectLink: string;
 }
 
@@ -69,19 +73,27 @@ function Progress({ step }: { step: number }) {
 }
 
 function SkillSelector({
+  skills,
   selected,
   onToggle,
   search,
 }: {
+  skills: OrbytSkill[];
   selected: string[];
   onToggle: (s: string) => void;
   search: string;
 }) {
   const q = search.toLowerCase();
+  const byCategory = new Map<string, string[]>();
+  for (const s of skills) {
+    const arr = byCategory.get(s.category) ?? [];
+    arr.push(s.name);
+    byCategory.set(s.category, arr);
+  }
   return (
     <div className="flex flex-col gap-6">
-      {Object.entries(SKILL_CATEGORIES).map(([cat, skills]) => {
-        const filtered = q ? skills.filter((s) => s.toLowerCase().includes(q)) : skills;
+      {[...byCategory.entries()].map(([cat, names]) => {
+        const filtered = q ? names.filter((s) => s.toLowerCase().includes(q)) : names;
         if (!filtered.length) return null;
         return (
           <div key={cat}>
@@ -120,7 +132,8 @@ function StepFooter({ onBack, right }: { onBack?: () => void; right: React.React
 function Onboarding() {
   const navigate = useNavigate();
   const { show } = useToast();
-  const { user, loading: authLoading } = useAuth();
+  const { user, userId, profile, loading: authLoading } = useAuth();
+  const [skills, setSkills] = useState<OrbytSkill[]>([]);
   const [step, setStep] = useState(1);
   const [checkingProfile, setCheckingProfile] = useState(true);
   const [data, setData] = useState<FormData>({
@@ -134,7 +147,6 @@ function Onboarding() {
     projectDesc: "",
     projectHave: [],
     projectNeed: [],
-    projectNeedNotes: {},
     projectLink: "",
   });
   const [skillSearch, setSkillSearch] = useState("");
@@ -147,22 +159,25 @@ function Onboarding() {
     }
   }, [user, authLoading, navigate]);
 
+  useEffect(() => {
+    // skills is RLS-readable by authenticated users only - wait for the session to
+    // resolve rather than firing on mount, to avoid a request fired with the anon
+    // key during the brief window right after the OAuth redirect lands.
+    if (!userId) return;
+    fetchAllSkills().then(setSkills);
+  }, [userId]);
+
   // Check if user has already completed onboarding
   useEffect(() => {
     const checkProfile = async () => {
-      if (!user) return;
+      if (!userId || !profile) return;
 
       setCheckingProfile(true);
 
-      // Fetch user profile and skills
-      const [{ data: profile }, { data: userSkills }] = await Promise.all([
-        supabase
-          .from("users")
-          .select("first_name, last_name, university, major")
-          .eq("id", user.id)
-          .single(),
-        supabase.from("user_skills").select("skill").eq("user_id", user.id),
-      ]);
+      const { data: userSkills } = await supabase
+        .from("user_skills")
+        .select("skill_id")
+        .eq("user_id", userId);
 
       // If user has skills, they've completed onboarding
       if (userSkills && userSkills.length > 0) {
@@ -170,24 +185,23 @@ function Onboarding() {
         return;
       }
 
-      // Pre-fill data from Google OAuth if available
-      if (profile) {
-        setData((d) => ({
-          ...d,
-          firstName: profile.first_name || user.user_metadata?.first_name || "",
-          lastName: profile.last_name || user.user_metadata?.last_name || "",
-          university: profile.university || "",
-          major: profile.major || "",
-        }));
-      }
+      // Pre-fill data (already resolved from auth_id - includes Google OAuth name
+      // splitting done by the on_auth_user_created_orbyt trigger).
+      setData((d) => ({
+        ...d,
+        firstName: profile.firstName || "",
+        lastName: profile.lastName || "",
+        university: profile.university || "",
+        major: profile.major || "",
+      }));
 
       setCheckingProfile(false);
     };
 
-    if (user && !authLoading) {
+    if (userId && profile && !authLoading) {
       checkProfile();
     }
-  }, [user, authLoading, navigate]);
+  }, [userId, profile, authLoading, navigate]);
 
   const update = <K extends keyof FormData>(k: K, v: FormData[K]) =>
     setData((d) => ({ ...d, [k]: v }));
@@ -216,19 +230,8 @@ function Onboarding() {
   const step5Valid = data.projectName.trim() && data.projectDesc.trim();
 
   const handleFinish = async () => {
-    if (!user) return;
+    if (!userId) return;
 
-    // Update user metadata with all fields
-    await supabase.auth.updateUser({
-      data: {
-        first_name: data.firstName.trim(),
-        last_name: data.lastName.trim(),
-        university: data.university,
-        major: data.major,
-      },
-    });
-
-    // Update users table directly
     await supabase
       .from("users")
       .update({
@@ -237,24 +240,25 @@ function Onboarding() {
         university: data.university,
         major: data.major,
       })
-      .eq("id", user.id);
+      .eq("user_id", userId);
 
     // Set user skills
-    await setUserSkills(user.id, data.skills);
+    await setUserSkills(userId, data.skills);
 
     // Create project if user has one
     if (data.hasProject && data.projectName.trim() && data.projectDesc.trim()) {
-      const needWithNotes = data.projectNeed.map((skill) => ({
-        skill,
-        note: data.projectNeedNotes[skill] || undefined,
-      }));
+      const trimmedLink = data.projectLink.trim();
+      if (trimmedLink && !/^https?:\/\//i.test(trimmedLink)) {
+        show("Project link must start with http:// or https://");
+        return;
+      }
       await createProjectWithSkills({
-        captainId: user.id,
+        captainId: userId,
         name: data.projectName.trim(),
         description: data.projectDesc.trim(),
-        projectLink: data.projectLink.trim() || undefined,
+        projectLink: trimmedLink || undefined,
         have: data.projectHave,
-        need: needWithNotes,
+        need: data.projectNeed.map((skill) => ({ skill })),
       });
     }
 
@@ -379,6 +383,7 @@ function Onboarding() {
                       />
                       <div className="mt-6 max-h-[420px] overflow-y-auto thin-scroll pr-2">
                         <SkillSelector
+                          skills={skills}
                           selected={data.skills}
                           onToggle={toggleSkill}
                           search={skillSearch}
@@ -478,6 +483,7 @@ function Onboarding() {
                           />
                           <div className="mt-3 max-h-[200px] overflow-y-auto thin-scroll pr-2">
                             <SkillSelector
+                              skills={skills}
                               selected={data.projectHave}
                               onToggle={toggleHave}
                               search={haveSearch}
@@ -493,35 +499,12 @@ function Onboarding() {
                           />
                           <div className="mt-3 max-h-[200px] overflow-y-auto thin-scroll pr-2">
                             <SkillSelector
+                              skills={skills}
                               selected={data.projectNeed}
                               onToggle={toggleNeed}
                               search={needSearch}
                             />
                           </div>
-                          <AnimatePresence>
-                            {data.projectNeed.map((s) => (
-                              <motion.div
-                                key={s}
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                className="overflow-hidden mt-3"
-                              >
-                                <FieldLabel>{s} — any specific requirements? (optional)</FieldLabel>
-                                <Textarea
-                                  rows={2}
-                                  placeholder="e.g. Need a backend dev who knows Supabase and can write RLS policies"
-                                  value={data.projectNeedNotes[s] || ""}
-                                  onChange={(e) =>
-                                    update("projectNeedNotes", {
-                                      ...data.projectNeedNotes,
-                                      [s]: e.target.value,
-                                    })
-                                  }
-                                />
-                              </motion.div>
-                            ))}
-                          </AnimatePresence>
                         </div>
                         <div>
                           <FieldLabel>Project link (optional)</FieldLabel>

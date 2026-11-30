@@ -17,19 +17,19 @@ export function JoinProjectModal({
   open: boolean;
   onClose: () => void;
   projectName: string;
-  projectId: string;
-  captainId: string;
-  skillsNeeded: { skill: string; note?: string }[];
+  projectId: number;
+  captainId: number;
+  skillsNeeded: { skill: string }[];
 }) {
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const { show } = useToast();
-  const { user } = useAuth();
+  const { userId } = useAuth();
 
   const handleSend = async () => {
-    if (!user || !selectedSkill) return;
+    if (!userId || !selectedSkill) return;
     try {
       await sendConnectionRequest({
-        fromUserId: user.id,
+        fromUserId: userId,
         toUserId: captainId,
         projectId: projectId,
         message: `I'd like to join as: ${selectedSkill}`,
@@ -37,9 +37,10 @@ export function JoinProjectModal({
       show("Join request sent!");
       onClose();
       setSelectedSkill(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Join request error:", error);
-      if (error?.message?.includes("duplicate") || error?.code === "23505") {
+      const err = error as { message?: string; code?: string };
+      if (err?.message?.includes("duplicate") || err?.code === "23505") {
         show("Join request already sent");
       } else {
         show("Failed to send join request");
@@ -77,9 +78,6 @@ export function JoinProjectModal({
                 </Tag>
                 {selectedSkill === item.skill && <span className="text-white">✓</span>}
               </div>
-              {item.note && (
-                <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-2">{item.note}</p>
-              )}
             </button>
           ))}
         </div>

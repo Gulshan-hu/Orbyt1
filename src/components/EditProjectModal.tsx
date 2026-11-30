@@ -22,7 +22,7 @@ export function EditProjectModal({
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description);
   const [have, setHave] = useState<string[]>(project.skillsHave);
-  const [need, setNeed] = useState<{ skill: string; note?: string }[]>(project.skillsNeed);
+  const [need, setNeed] = useState<{ skill: string }[]>(project.skillsNeed);
   const [link, setLink] = useState(project.projectLink || "");
   const [confirming, setConfirming] = useState(false);
   const { show } = useToast();
@@ -33,14 +33,17 @@ export function EditProjectModal({
     setNeed((p) =>
       p.find((n) => n.skill === s) ? p.filter((n) => n.skill !== s) : [...p, { skill: s }],
     );
-  const setNote = (s: string, note: string) =>
-    setNeed((p) => p.map((n) => (n.skill === s ? { ...n, note } : n)));
 
   const save = async () => {
+    const trimmedLink = link.trim();
+    if (trimmedLink && !/^https?:\/\//i.test(trimmedLink)) {
+      show("Project link must start with http:// or https://");
+      return;
+    }
     await updateProject(project.id, {
       name: name.trim() || project.name,
       description: description.slice(0, 300),
-      projectLink: link.trim() || undefined,
+      projectLink: trimmedLink || undefined,
       have,
       need,
     });
@@ -83,23 +86,6 @@ export function EditProjectModal({
         <div>
           <FieldLabel>Need skills</FieldLabel>
           <SkillPicker selected={need.map((n) => n.skill)} onToggle={toggleNeed} />
-          {need.length > 0 && (
-            <div className="flex flex-col gap-2 mt-3">
-              {need.map((n) => (
-                <div key={n.skill}>
-                  <div className="text-[12px] text-[#E2E2E2] font-[Proza_Libre] mb-1">
-                    Note for {n.skill}
-                  </div>
-                  <Textarea
-                    rows={2}
-                    value={n.note || ""}
-                    onChange={(e) => setNote(n.skill, e.target.value)}
-                    placeholder="Optional note..."
-                  />
-                </div>
-              ))}
-            </div>
-          )}
         </div>
         <div>
           <FieldLabel>Project link</FieldLabel>
@@ -108,6 +94,9 @@ export function EditProjectModal({
             onChange={(e) => setLink(e.target.value)}
             placeholder="https://github.com/..."
           />
+          <p className="text-[11px] text-[#A1A1A1] mt-1 font-[Proza_Libre]">
+            Must start with http:// or https://
+          </p>
         </div>
       </div>
       <div className="flex gap-2 mt-6">

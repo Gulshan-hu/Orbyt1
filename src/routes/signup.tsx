@@ -7,10 +7,14 @@ import { Input, Textarea, Select, FieldLabel } from "@/components/Input";
 import { Tag } from "@/components/Tag";
 import { Logo } from "@/components/Logo";
 import { OtpInput } from "@/components/OtpInput";
-import { SKILL_CATEGORIES, UNIVERSITIES, MAJORS } from "@/lib/constants";
-import { sendSignupOtp, verifySignupOtp, signInWithGoogle } from "@/lib/auth";
-import { setUserSkills, createProjectWithSkills } from "@/lib/data";
-import { supabase } from "@/integrations/supabase/client";
+import { UNIVERSITIES, MAJORS } from "@/lib/constants";
+import { sendSignupOtp, verifySignupOtp, signInWithGoogle, useAuth } from "@/lib/auth";
+import {
+  setUserSkills,
+  createProjectWithSkills,
+  fetchAllSkills,
+  type OrbytSkill,
+} from "@/lib/data";
 import { useToast } from "@/components/Toast";
 
 export const Route = createFileRoute("/signup")({ component: Signup });
@@ -28,7 +32,6 @@ interface FormData {
   projectDesc: string;
   projectHave: string[];
   projectNeed: string[];
-  projectNeedNotes: Record<string, string>;
   projectLink: string;
 }
 
@@ -72,19 +75,27 @@ function Progress({ step }: { step: number }) {
 }
 
 function SkillSelector({
+  skills,
   selected,
   onToggle,
   search,
 }: {
+  skills: OrbytSkill[];
   selected: string[];
   onToggle: (s: string) => void;
   search: string;
 }) {
   const q = search.toLowerCase();
+  const byCategory = new Map<string, string[]>();
+  for (const s of skills) {
+    const arr = byCategory.get(s.category) ?? [];
+    arr.push(s.name);
+    byCategory.set(s.category, arr);
+  }
   return (
     <div className="flex flex-col gap-6">
-      {Object.entries(SKILL_CATEGORIES).map(([cat, skills]) => {
-        const filtered = q ? skills.filter((s) => s.toLowerCase().includes(q)) : skills;
+      {[...byCategory.entries()].map(([cat, names]) => {
+        const filtered = q ? names.filter((s) => s.toLowerCase().includes(q)) : names;
         if (!filtered.length) return null;
         return (
           <div key={cat}>
@@ -123,6 +134,8 @@ function StepFooter({ onBack, right }: { onBack?: () => void; right: React.React
 function Signup() {
   const navigate = useNavigate();
   const { show } = useToast();
+  const { userId } = useAuth();
+  const [skills, setSkills] = useState<OrbytSkill[]>([]);
   const [step, setStep] = useState(1);
   const [data, setData] = useState<FormData>({
     firstName: "",
@@ -137,7 +150,6 @@ function Signup() {
     projectDesc: "",
     projectHave: [],
     projectNeed: [],
-    projectNeedNotes: {},
     projectLink: "",
   });
   const [skillSearch, setSkillSearch] = useState("");
@@ -238,32 +250,33 @@ function Signup() {
       setOtpError("Incorrect or expired code. Try again.");
     } else {
       setOtpError("");
+      // skills is RLS-readable by authenticated users only - fetch it now that OTP
+      // verification has established a session, not on mount (step 1, pre-auth).
+      fetchAllSkills().then(setSkills);
       setStep(3);
     }
   };
 
   const handleFinish = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!userId) return;
 
     // Set user skills
-    await setUserSkills(user.id, data.skills);
+    await setUserSkills(userId, data.skills);
 
     // Create project if user has one
     if (data.hasProject && data.projectName.trim() && data.projectDesc.trim()) {
-      const needWithNotes = data.projectNeed.map((skill) => ({
-        skill,
-        note: data.projectNeedNotes[skill] || undefined,
-      }));
+      const trimmedLink = data.projectLink.trim();
+      if (trimmedLink && !/^https?:\/\//i.test(trimmedLink)) {
+        show("Project link must start with http:// or https://");
+        return;
+      }
       await createProjectWithSkills({
-        captainId: user.id,
+        captainId: userId,
         name: data.projectName.trim(),
         description: data.projectDesc.trim(),
-        projectLink: data.projectLink.trim() || undefined,
+        projectLink: trimmedLink || undefined,
         have: data.projectHave,
-        need: needWithNotes,
+        need: data.projectNeed.map((skill) => ({ skill })),
       });
     }
 
@@ -474,6 +487,7 @@ function Signup() {
                   />
                   <div className="mt-6 max-h-[420px] overflow-y-auto thin-scroll pr-2">
                     <SkillSelector
+                      skills={skills}
                       selected={data.skills}
                       onToggle={toggleSkill}
                       search={skillSearch}
@@ -567,6 +581,7 @@ function Signup() {
                       />
                       <div className="mt-3 max-h-[200px] overflow-y-auto thin-scroll pr-2">
                         <SkillSelector
+                          skills={skills}
                           selected={data.projectHave}
                           onToggle={toggleHave}
                           search={haveSearch}
@@ -582,35 +597,12 @@ function Signup() {
                       />
                       <div className="mt-3 max-h-[200px] overflow-y-auto thin-scroll pr-2">
                         <SkillSelector
+                          skills={skills}
                           selected={data.projectNeed}
                           onToggle={toggleNeed}
                           search={needSearch}
                         />
                       </div>
-                      <AnimatePresence>
-                        {data.projectNeed.map((s) => (
-                          <motion.div
-                            key={s}
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            className="overflow-hidden mt-3"
-                          >
-                            <FieldLabel>{s} — any specific requirements? (optional)</FieldLabel>
-                            <Textarea
-                              rows={2}
-                              placeholder="e.g. Need a backend dev who knows Supabase and can write RLS policies"
-                              value={data.projectNeedNotes[s] || ""}
-                              onChange={(e) =>
-                                update("projectNeedNotes", {
-                                  ...data.projectNeedNotes,
-                                  [s]: e.target.value,
-                                })
-                              }
-                            />
-                          </motion.div>
-                        ))}
-                      </AnimatePresence>
                     </div>
                     <div>
                       <FieldLabel>Project link (optional)</FieldLabel>

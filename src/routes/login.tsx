@@ -30,14 +30,21 @@ function LoginPage() {
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  const sendCode = async () => {
+  const sendCode = async (): Promise<boolean> => {
     setSending(true);
     const { error } = await sendLoginOtp(email);
     setSending(false);
     if (error) {
       const errorMsg = error.message || "";
+      const isOtpDisabled =
+        error.status === 422 ||
+        error.code === "otp_disabled" ||
+        errorMsg.toLowerCase().includes("otp_disabled") ||
+        errorMsg.toLowerCase().includes("signups not allowed");
 
-      if (errorMsg.includes("once every 60 seconds")) {
+      if (isOtpDisabled) {
+        show("No account found for this email. Please sign up first.");
+      } else if (errorMsg.includes("once every 60 seconds")) {
         show("Please wait 60 seconds before requesting another code for this email.");
         setCooldown(60);
       } else if (
@@ -46,21 +53,22 @@ function LoginPage() {
       ) {
         show("Too many requests. Please wait a few minutes or use a different email.");
       } else {
-        show(errorMsg || "Failed to send code");
+        show("Something went wrong. Please try again.");
       }
-      return;
+      return false;
     }
     setCooldown(60);
     show(`Verification code sent to ${email}`);
+    return true;
   };
 
-  const submitEmail = (e: React.FormEvent) => {
+  const submitEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/\S+@\S+/.test(email)) return;
-    sendCode();
     setOtp("");
     setOtpError("");
-    setStage("otp");
+    const ok = await sendCode();
+    if (ok) setStage("otp");
   };
 
   const verify = async () => {
@@ -169,9 +177,10 @@ function LoginPage() {
                 <Button
                   variant="ghost"
                   disabled={cooldown > 0}
-                  onClick={() => {
-                    sendCode();
+                  onClick={async () => {
+                    const ok = await sendCode();
                     setOtp("");
+                    if (!ok) setStage("email");
                   }}
                 >
                   {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}

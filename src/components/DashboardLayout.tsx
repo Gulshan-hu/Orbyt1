@@ -5,7 +5,12 @@ import { Avatar } from "./Avatar";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 
-const NAV = [
+const NAV: {
+  to: "/dashboard" | "/profile/me" | "/connections" | "/admin";
+  label: string;
+  icon: string;
+  adminOnly?: boolean;
+}[] = [
   { to: "/dashboard", label: "Discover", icon: "M12 2l9 7-9 13L3 9z" },
   {
     to: "/profile/me",
@@ -17,19 +22,24 @@ const NAV = [
     label: "Connections",
     icon: "M8 11a4 4 0 100-8 4 4 0 000 8zm8 0a4 4 0 100-8 4 4 0 000 8zM2 21a6 6 0 0112 0M14 21a6 6 0 0110-4",
   },
+  {
+    to: "/admin",
+    label: "Admin",
+    icon: "M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z",
+    adminOnly: true,
+  },
 ];
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
 
-  if (!user) return null;
+  if (!user || !profile) return null;
 
-  const fullName =
-    `${user.user_metadata?.first_name || ""} ${user.user_metadata?.last_name || ""}`.trim();
-  const major = user.user_metadata?.major || "";
+  const fullName = `${profile.firstName} ${profile.lastName}`.trim();
+  const major = profile.major || "";
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -39,7 +49,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const sidebar = (
     <aside className="w-60 bg-[#0A0A0A] border-r border-[#2A2A2A] h-[calc(100vh-64px)] overflow-y-auto flex flex-col">
       <div className="p-5 flex items-center gap-3">
-        <Avatar name={fullName} size={44} avatarUrl={user.user_metadata?.avatar_url} />
+        <Avatar name={fullName} size={44} avatarUrl={profile.avatarUrl} />
         <div className="min-w-0">
           <div className="text-white text-[13px] font-[Unbounded] truncate">{fullName}</div>
           <div className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] truncate">{major}</div>
@@ -47,12 +57,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </div>
       <div className="border-t border-[#2A2A2A] my-2" />
       <nav className="px-3 flex flex-col gap-1 flex-1">
-        {NAV.map((n) => {
+        {NAV.filter((n) => !n.adminOnly || profile.role === "admin").map((n) => {
           const active = path === n.to || (n.to === "/profile/me" && path.startsWith("/profile/"));
           return (
             <Link
               key={n.to}
-              to={n.to as any}
+              to={n.to}
               onClick={() => setDrawerOpen(false)}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] text-[14px] font-[Proza_Libre] transition ${active ? "bg-[#1A1A1A] text-white border-l-2 border-white pl-3" : "text-[#A1A1A1] hover:bg-[#1A1A1A] hover:text-white"}`}
             >

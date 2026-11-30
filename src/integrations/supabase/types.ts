@@ -1,357 +1,472 @@
+// Hand-written to match supabase/migrations/20261122112700_orbyt_schema.sql exactly.
+// `npx supabase gen types typescript --remote=... --schema orbyt` needs the live DB
+// connection string as a CLI arg, which isn't automatable here for credential-exposure
+// reasons - run `node scripts/gen-types.mjs` yourself to regenerate and diff against
+// this file if the schema changes.
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.5";
   };
-  public: {
+  orbyt: {
     Tables: {
-      connection_requests: {
+      users: {
         Row: {
+          user_id: number;
+          first_name: string;
+          last_name: string;
+          email: string;
+          auth_id: string | null;
+          university: string | null;
+          major: string | null;
+          avatar_url: string | null;
+          role: string;
+          is_blocked: boolean;
           created_at: string;
-          from_user_id: string;
-          id: string;
-          message: string | null;
-          project_id: string | null;
-          status: string;
-          to_user_id: string;
         };
         Insert: {
+          user_id?: number;
+          first_name: string;
+          last_name: string;
+          email: string;
+          auth_id?: string | null;
+          university?: string | null;
+          major?: string | null;
+          avatar_url?: string | null;
+          role?: string;
+          is_blocked?: boolean;
           created_at?: string;
-          from_user_id: string;
-          id?: string;
-          message?: string | null;
-          project_id?: string | null;
-          status?: string;
-          to_user_id: string;
         };
         Update: {
+          user_id?: number;
+          first_name?: string;
+          last_name?: string;
+          email?: string;
+          auth_id?: string | null;
+          university?: string | null;
+          major?: string | null;
+          avatar_url?: string | null;
+          role?: string;
+          is_blocked?: boolean;
           created_at?: string;
-          from_user_id?: string;
-          id?: string;
-          message?: string | null;
-          project_id?: string | null;
-          status?: string;
-          to_user_id?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "connection_requests_from_user_id_fkey";
-            columns: ["from_user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "connection_requests_project_id_fkey";
-            columns: ["project_id"];
-            isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "connection_requests_to_user_id_fkey";
-            columns: ["to_user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
-      connections: {
+      skills: {
         Row: {
-          connected_at: string;
-          project_id: string | null;
-          user_a: string;
-          user_b: string;
+          skill_id: number;
+          skill_name: string;
+          category: string;
         };
         Insert: {
-          connected_at?: string;
-          project_id?: string | null;
-          user_a: string;
-          user_b: string;
+          skill_id?: number;
+          skill_name: string;
+          category?: string;
         };
         Update: {
-          connected_at?: string;
-          project_id?: string | null;
-          user_a?: string;
-          user_b?: string;
+          skill_id?: number;
+          skill_name?: string;
+          category?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: "connections_project_id_fkey";
-            columns: ["project_id"];
-            isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "connections_user_a_fkey";
-            columns: ["user_a"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "connections_user_b_fkey";
-            columns: ["user_b"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
+        Relationships: [];
       };
-      project_members: {
+      user_skills: {
         Row: {
-          joined_at: string;
-          project_id: string;
-          user_id: string;
+          user_id: number;
+          skill_id: number;
         };
         Insert: {
-          joined_at?: string;
-          project_id: string;
-          user_id: string;
+          user_id: number;
+          skill_id: number;
         };
         Update: {
-          joined_at?: string;
-          project_id?: string;
-          user_id?: string;
+          user_id?: number;
+          skill_id?: number;
         };
         Relationships: [
           {
-            foreignKeyName: "project_members_project_id_fkey";
-            columns: ["project_id"];
-            isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "project_members_user_id_fkey";
+            foreignKeyName: "fk_user_skills_user";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
-            referencedColumns: ["id"];
+            referencedColumns: ["user_id"];
           },
-        ];
-      };
-      project_skills_have: {
-        Row: {
-          project_id: string;
-          skill: string;
-        };
-        Insert: {
-          project_id: string;
-          skill: string;
-        };
-        Update: {
-          project_id?: string;
-          skill?: string;
-        };
-        Relationships: [
           {
-            foreignKeyName: "project_skills_have_project_id_fkey";
-            columns: ["project_id"];
+            foreignKeyName: "fk_user_skills_skill";
+            columns: ["skill_id"];
             isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      project_skills_need: {
-        Row: {
-          note: string | null;
-          project_id: string;
-          skill: string;
-        };
-        Insert: {
-          note?: string | null;
-          project_id: string;
-          skill: string;
-        };
-        Update: {
-          note?: string | null;
-          project_id?: string;
-          skill?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "project_skills_need_project_id_fkey";
-            columns: ["project_id"];
-            isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedRelation: "skills";
+            referencedColumns: ["skill_id"];
           },
         ];
       };
       projects: {
         Row: {
-          captain_id: string;
-          created_at: string;
+          project_id: number;
+          captain_id: number;
+          title: string;
           description: string;
-          id: string;
-          name: string;
-          project_link: string | null;
+          link: string | null;
+          status: string;
+          created_at: string;
+          updated_at: string;
         };
         Insert: {
-          captain_id: string;
-          created_at?: string;
+          project_id?: number;
+          captain_id: number;
+          title: string;
           description: string;
-          id?: string;
-          name: string;
-          project_link?: string | null;
+          link?: string | null;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
         };
         Update: {
-          captain_id?: string;
-          created_at?: string;
+          project_id?: number;
+          captain_id?: number;
+          title?: string;
           description?: string;
-          id?: string;
-          name?: string;
-          project_link?: string | null;
+          link?: string | null;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "projects_captain_id_fkey";
+            foreignKeyName: "fk_projects_captain";
             columns: ["captain_id"];
             isOneToOne: false;
             referencedRelation: "users";
-            referencedColumns: ["id"];
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
+      project_skills: {
+        Row: {
+          project_id: number;
+          skill_id: number;
+          skill_type: string;
+        };
+        Insert: {
+          project_id: number;
+          skill_id: number;
+          skill_type: string;
+        };
+        Update: {
+          project_id?: number;
+          skill_id?: number;
+          skill_type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_project_skills_proj";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["project_id"];
+          },
+          {
+            foreignKeyName: "fk_project_skills_skill";
+            columns: ["skill_id"];
+            isOneToOne: false;
+            referencedRelation: "skills";
+            referencedColumns: ["skill_id"];
+          },
+        ];
+      };
+      project_members: {
+        Row: {
+          project_id: number;
+          user_id: number;
+          member_role: string;
+          joined_at: string;
+        };
+        Insert: {
+          project_id: number;
+          user_id: number;
+          member_role?: string;
+          joined_at?: string;
+        };
+        Update: {
+          project_id?: number;
+          user_id?: number;
+          member_role?: string;
+          joined_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_project_members_proj";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["project_id"];
+          },
+          {
+            foreignKeyName: "fk_project_members_user";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
+      connections: {
+        Row: {
+          connection_id: number;
+          sender_id: number;
+          receiver_id: number;
+          project_id: number | null;
+          message: string | null;
+          status: string;
+          created_at: string;
+          responded_at: string | null;
+        };
+        Insert: {
+          connection_id?: number;
+          sender_id: number;
+          receiver_id: number;
+          project_id?: number | null;
+          message?: string | null;
+          status?: string;
+          created_at?: string;
+          responded_at?: string | null;
+        };
+        Update: {
+          connection_id?: number;
+          sender_id?: number;
+          receiver_id?: number;
+          project_id?: number | null;
+          message?: string | null;
+          status?: string;
+          created_at?: string;
+          responded_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_connections_sender";
+            columns: ["sender_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "fk_connections_receiver";
+            columns: ["receiver_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "fk_connections_project";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["project_id"];
           },
         ];
       };
       ratings: {
         Row: {
-          comment: string;
+          rating_id: number;
+          rater_id: number;
+          rated_user_id: number;
+          project_id: number;
+          overall_stars: number;
           communication: number;
-          created_at: string;
-          from_user_id: string;
-          id: string;
-          overall_score: number;
-          project_id: string;
-          teamwork: number;
+          punctuality: number;
           technical_skill: number;
-          timeliness: number;
-          to_user_id: string;
+          teamwork: number;
+          comment: string;
+          created_at: string;
         };
         Insert: {
-          comment?: string;
+          rating_id?: number;
+          rater_id: number;
+          rated_user_id: number;
+          project_id: number;
+          overall_stars: number;
           communication: number;
-          created_at?: string;
-          from_user_id: string;
-          id?: string;
-          overall_score: number;
-          project_id: string;
-          teamwork: number;
+          punctuality: number;
           technical_skill: number;
-          timeliness: number;
-          to_user_id: string;
+          teamwork: number;
+          comment: string;
+          created_at?: string;
         };
         Update: {
-          comment?: string;
+          rating_id?: number;
+          rater_id?: number;
+          rated_user_id?: number;
+          project_id?: number;
+          overall_stars?: number;
           communication?: number;
-          created_at?: string;
-          from_user_id?: string;
-          id?: string;
-          overall_score?: number;
-          project_id?: string;
-          teamwork?: number;
+          punctuality?: number;
           technical_skill?: number;
-          timeliness?: number;
-          to_user_id?: string;
+          teamwork?: number;
+          comment?: string;
+          created_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "ratings_from_user_id_fkey";
-            columns: ["from_user_id"];
+            foreignKeyName: "fk_ratings_rater";
+            columns: ["rater_id"];
             isOneToOne: false;
             referencedRelation: "users";
-            referencedColumns: ["id"];
+            referencedColumns: ["user_id"];
           },
           {
-            foreignKeyName: "ratings_project_id_fkey";
+            foreignKeyName: "fk_ratings_rated";
+            columns: ["rated_user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "fk_ratings_project";
             columns: ["project_id"];
             isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "ratings_to_user_id_fkey";
-            columns: ["to_user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
+            referencedColumns: ["project_id"];
           },
         ];
       };
-      user_skills: {
+      project_reviews: {
         Row: {
-          skill: string;
-          user_id: string;
+          review_id: number;
+          project_id: number;
+          reviewer_id: number;
+          stars: number;
+          comment: string | null;
+          created_at: string;
         };
         Insert: {
-          skill: string;
-          user_id: string;
+          review_id?: number;
+          project_id: number;
+          reviewer_id: number;
+          stars: number;
+          comment?: string | null;
+          created_at?: string;
         };
         Update: {
-          skill?: string;
-          user_id?: string;
+          review_id?: number;
+          project_id?: number;
+          reviewer_id?: number;
+          stars?: number;
+          comment?: string | null;
+          created_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "user_skills_user_id_fkey";
-            columns: ["user_id"];
+            foreignKeyName: "fk_project_reviews_proj";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["project_id"];
+          },
+          {
+            foreignKeyName: "fk_project_reviews_user";
+            columns: ["reviewer_id"];
             isOneToOne: false;
             referencedRelation: "users";
-            referencedColumns: ["id"];
+            referencedColumns: ["user_id"];
           },
         ];
       };
-      users: {
+      notifications: {
         Row: {
-          avatar_url: string | null;
-          average_rating: number;
+          notification_id: number;
+          user_id: number;
+          type: string;
+          content: string;
+          is_read: boolean;
           created_at: string;
-          email: string;
-          first_name: string;
-          id: string;
-          last_name: string;
-          major: string;
-          university: string;
         };
         Insert: {
-          avatar_url?: string | null;
-          average_rating?: number;
+          notification_id?: number;
+          user_id: number;
+          type: string;
+          content: string;
+          is_read?: boolean;
           created_at?: string;
-          email: string;
-          first_name: string;
-          id: string;
-          last_name: string;
-          major: string;
-          university: string;
         };
         Update: {
-          avatar_url?: string | null;
-          average_rating?: number;
+          notification_id?: number;
+          user_id?: number;
+          type?: string;
+          content?: string;
+          is_read?: boolean;
           created_at?: string;
-          email?: string;
-          first_name?: string;
-          id?: string;
-          last_name?: string;
-          major?: string;
-          university?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_notifications_user";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      v_user_avg_rating: {
+        Row: {
+          user_id: number;
+          first_name: string;
+          last_name: string;
+          rating_count: number;
+          avg_overall: number | null;
+          avg_communication: number | null;
+          avg_punctuality: number | null;
+          avg_technical: number | null;
+          avg_teamwork: number | null;
+        };
+        Relationships: [];
+      };
+      v_showcase: {
+        Row: {
+          project_id: number;
+          title: string;
+          description: string;
+          link: string | null;
+          captain_name: string;
+          team_members: string | null;
+          skills: string | null;
+          avg_review: number | null;
+        };
+        Relationships: [];
+      };
+      v_friends: {
+        Row: {
+          user_id_1: number;
+          user_id_2: number;
+        };
+        Relationships: [];
+      };
+      v_match_scores: {
+        Row: {
+          user_id: number;
+          project_id: number;
+          title: string;
+          matched_skills: number;
+          needed_skills: number;
+          match_score: number | null;
+        };
+        Relationships: [];
+      };
+      v_platform_stats: {
+        Row: {
+          total_users: number;
+          total_projects: number;
+          total_connections: number;
+          total_ratings: number;
         };
         Relationships: [];
       };
     };
-    Views: {
-      [_ in never]: never;
-    };
     Functions: {
-      is_project_captain: {
-        Args: { _project_id: string; _user_id: string };
-        Returns: boolean;
-      };
+      [_ in never]: never;
     };
     Enums: {
       [_ in never]: never;
@@ -364,7 +479,7 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "orbyt">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
@@ -478,7 +593,7 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
-  public: {
+  orbyt: {
     Enums: {},
   },
 } as const;

@@ -5,10 +5,11 @@ type Variant = "primary" | "ghost" | "danger";
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   full?: boolean;
+  as?: "button" | "span";
 }
 
 export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
-  { variant = "primary", full, className = "", ...rest },
+  { variant = "primary", full, className = "", as = "button", ...rest },
   ref,
 ) {
   const base =
@@ -20,8 +21,10 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
         ? "bg-transparent text-white border border-[#2A2A2A] hover:border-[#E2E2E2]"
         : "bg-transparent text-[#FF6B6B] border border-[#3A1A1A] hover:bg-[#1A0A0A]";
 
+  const Comp = as as React.ElementType;
+
   return (
-    <button
+    <Comp
       ref={ref}
       className={`${base} ${v} ${full ? "w-full" : ""} ${className}`}
       style={{

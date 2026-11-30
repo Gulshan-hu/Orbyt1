@@ -11,22 +11,23 @@ import { useAuth } from "@/lib/auth";
 export function UserCard({ user, recommended }: { user: OrbytUser; recommended?: boolean }) {
   const [sending, setSending] = useState(false);
   const { show } = useToast();
-  const { user: currentUser } = useAuth();
+  const { userId: currentUserId } = useAuth();
   const fullName = `${user.firstName} ${user.lastName}`;
 
   const handleConnect = async () => {
-    if (!currentUser) return;
+    if (!currentUserId) return;
     setSending(true);
     try {
       await sendConnectionRequest({
-        fromUserId: currentUser.id,
+        fromUserId: currentUserId,
         toUserId: user.id,
         projectId: null,
       });
       show("Connection request sent!");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Connection request error:", error);
-      if (error?.message?.includes("duplicate") || error?.code === "23505") {
+      const err = error as { message?: string; code?: string };
+      if (err?.message?.includes("duplicate") || err?.code === "23505") {
         show("Connection request already sent");
       } else {
         show("Failed to send request");
@@ -50,7 +51,7 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
             User
           </span>
           <span className="bg-[#2A2A2A] text-white rounded-[999px] px-3 py-1 text-[11px] font-[Proza_Libre]">
-            ⚡ {user.matchScore}% match
+            {user.matchScore != null ? `⚡ ${user.matchScore}% match` : "Suggested"}
           </span>
         </div>
         <div className="flex items-center gap-3 mt-4">
@@ -73,7 +74,7 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
           {user.projectCount} projects
         </div>
         <div className="flex gap-2 mt-4">
-          <Link to="/profile/$userId" params={{ userId: user.id }} className="flex-1">
+          <Link to="/profile/$userId" params={{ userId: String(user.id) }} className="flex-1">
             <Button variant="ghost" full className="!text-[13px] !px-3 !py-2.5">
               View Profile
             </Button>
@@ -120,7 +121,7 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
         {user.connectionCount} connections · {user.projectCount} projects
       </div>
       <div className="flex gap-2 mt-4">
-        <Link to="/profile/$userId" params={{ userId: user.id }} className="flex-1">
+        <Link to="/profile/$userId" params={{ userId: String(user.id) }} className="flex-1">
           <Button variant="ghost" full>
             View Profile
           </Button>
