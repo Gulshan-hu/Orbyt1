@@ -55,7 +55,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <div className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] truncate">{major}</div>
         </div>
       </div>
-      <div className="border-t border-[#2A2A2A] my-2" />
       <nav className="px-3 flex flex-col gap-1 flex-1">
         {NAV.filter((n) => !n.adminOnly || profile.role === "admin").map((n) => {
           const active = path === n.to || (n.to === "/profile/me" && path.startsWith("/profile/"));
@@ -85,7 +84,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       </nav>
       <button
         onClick={handleLogout}
-        className="w-full text-[#A1A1A1] hover:text-white border-t border-[#2A2A2A] p-4 text-[14px] font-[Proza_Libre] text-left transition"
+        className="w-full text-[#A1A1A1] hover:text-white p-4 text-[14px] font-[Proza_Libre] text-left transition"
       >
         Log Out
       </button>
