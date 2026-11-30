@@ -38,13 +38,12 @@ function ShowcaseCard({
   };
 
   return (
-    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition">
+    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition flex flex-col">
       <h3 className="text-white text-[17px]">{project.title}</h3>
       <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6] line-clamp-3">
         {project.description}
       </p>
-      <div className="border-t border-[#2A2A2A] my-4" />
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5 mt-4">
         {skills.map((s) => (
           <Tag key={s} small static>
             {s}
@@ -122,9 +121,11 @@ function ShowcaseCard({
           {project.link}
         </a>
       )}
-      <Button full variant="ghost" className="mt-4" onClick={onReview}>
-        Write a Review
-      </Button>
+      <div className="mt-auto pt-4">
+        <Button full variant="ghost" onClick={onReview}>
+          Write a Review
+        </Button>
+      </div>
     </div>
   );
 }
