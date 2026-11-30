@@ -122,7 +122,7 @@ export function ProjectDetailModal({
         </p>
 
         <div className="border-t border-[#2A2A2A] my-5" />
-        <div className="text-[12px] text-[#A1A1A1] font-[Proza_Libre] mb-1.5">✓ Have</div>
+        <div className="text-[12px] text-[#A1A1A1] font-[Proza_Libre] mb-1.5">Have</div>
         <div className="flex flex-wrap gap-1.5">
           {project.skillsHave.map((s) => (
             <Tag key={s} small static>
@@ -131,7 +131,7 @@ export function ProjectDetailModal({
           ))}
         </div>
 
-        <div className="text-[12px] text-[#A1A1A1] font-[Proza_Libre] mt-4 mb-1.5">✗ Need</div>
+        <div className="text-[12px] text-[#A1A1A1] font-[Proza_Libre] mt-4 mb-1.5">Need</div>
         <div className="flex flex-wrap gap-1.5">
           {project.skillsNeed.map((n) => (
             <Tag key={n.skill} small static>
