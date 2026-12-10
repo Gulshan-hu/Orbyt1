@@ -408,6 +408,127 @@ export type Database = {
           },
         ];
       };
+      tasks: {
+        Row: {
+          task_id: number;
+          project_id: number;
+          title: string;
+          description: string | null;
+          status: string;
+          priority: string;
+          assignee_id: number | null;
+          created_by: number | null;
+          due_date: string | null;
+          position: number;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          task_id?: number;
+          project_id: number;
+          title: string;
+          description?: string | null;
+          status?: string;
+          priority?: string;
+          assignee_id?: number | null;
+          created_by?: number | null;
+          due_date?: string | null;
+          position: number;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          task_id?: number;
+          project_id?: number;
+          title?: string;
+          description?: string | null;
+          status?: string;
+          priority?: string;
+          assignee_id?: number | null;
+          created_by?: number | null;
+          due_date?: string | null;
+          position?: number;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_tasks_project";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["project_id"];
+          },
+          {
+            foreignKeyName: "fk_tasks_created_by";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "fk_tasks_assignee_is_member";
+            columns: ["project_id", "assignee_id"];
+            isOneToOne: false;
+            referencedRelation: "project_members";
+            referencedColumns: ["project_id", "user_id"];
+          },
+        ];
+      };
+      task_activity: {
+        Row: {
+          activity_id: number;
+          project_id: number;
+          task_id: number;
+          task_title: string;
+          actor_id: number | null;
+          action: string;
+          from_value: string | null;
+          to_value: string | null;
+          created_at: string;
+        };
+        Insert: {
+          activity_id?: number;
+          project_id: number;
+          task_id: number;
+          task_title: string;
+          actor_id?: number | null;
+          action: string;
+          from_value?: string | null;
+          to_value?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          activity_id?: number;
+          project_id?: number;
+          task_id?: number;
+          task_title?: string;
+          actor_id?: number | null;
+          action?: string;
+          from_value?: string | null;
+          to_value?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fk_task_activity_project";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["project_id"];
+          },
+          {
+            foreignKeyName: "fk_task_activity_actor";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
     };
     Views: {
       v_user_avg_rating: {
