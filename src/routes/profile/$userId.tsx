@@ -296,6 +296,12 @@ function ProfilePage() {
           onClose={() => setDetailProject(null)}
           project={detailProject}
           isCaptain={detailProject.captainId === authUserId}
+          isMember={authUserId != null && detailProject.memberIds.includes(authUserId)}
+          onOpenWorkspace={() => {
+            const p = detailProject;
+            setDetailProject(null);
+            navigate({ to: "/project/$projectId", params: { projectId: String(p.id) } });
+          }}
           onConnect={() => {
             const p = detailProject;
             setDetailProject(null);

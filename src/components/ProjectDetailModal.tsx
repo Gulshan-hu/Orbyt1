@@ -12,8 +12,10 @@ export function ProjectDetailModal({
   onClose,
   project,
   isCaptain,
+  isMember,
   onConnect,
   onEdit,
+  onOpenWorkspace,
   members,
   onStatusChange,
 }: {
@@ -21,8 +23,10 @@ export function ProjectDetailModal({
   onClose: () => void;
   project: OrbytProject;
   isCaptain: boolean;
+  isMember?: boolean;
   onConnect: () => void;
   onEdit: () => void;
+  onOpenWorkspace?: () => void;
   members?: Array<{ id: number; firstName: string; lastName: string }>;
   onStatusChange?: () => void;
 }) {
@@ -181,6 +185,11 @@ export function ProjectDetailModal({
         <Button variant="ghost" full onClick={onClose}>
           Close
         </Button>
+        {isMember && onOpenWorkspace && (
+          <Button variant="ghost" full onClick={onOpenWorkspace}>
+            Open workspace →
+          </Button>
+        )}
         {isCaptain ? (
           <Button full onClick={onEdit}>
             Edit project

@@ -70,7 +70,9 @@ async function main() {
       const result = await client.query(`SELECT * FROM ${table}`);
       const outPath = path.join(outDir, `orbyt_${table}.json`);
       writeFileSync(outPath, JSON.stringify(result.rows, null, 2));
-      console.log(`orbyt.${table}: ${result.rowCount} row${result.rowCount === 1 ? "" : "s"} -> backups/${timestamp}/orbyt_${table}.json`);
+      console.log(
+        `orbyt.${table}: ${result.rowCount} row${result.rowCount === 1 ? "" : "s"} -> backups/${timestamp}/orbyt_${table}.json`,
+      );
     }
 
     console.log(`\nOK: backed up ${TABLES.length} orbyt tables to backups/${timestamp}/`);

@@ -267,6 +267,34 @@ export async function fetchUser(id: number): Promise<OrbytUser | null> {
   );
 }
 
+export async function fetchProject(projectId: number): Promise<OrbytProject | null> {
+  const [{ data: row }, { data: memberRows }, { data: skillRows }] = await Promise.all([
+    supabase.from("projects").select("*").eq("project_id", projectId).maybeSingle(),
+    supabase.from("project_members").select("user_id").eq("project_id", projectId),
+    supabase
+      .from("project_skills")
+      .select("skill_type, skills(skill_name)")
+      .eq("project_id", projectId),
+  ]);
+  if (!row) return null;
+
+  const have: string[] = [];
+  const need: { skill: string }[] = [];
+  for (const r of skillRows ?? []) {
+    const name = (r as unknown as { skills: { skill_name: string } | null }).skills?.skill_name;
+    if (!name) continue;
+    if (r.skill_type === "have") have.push(name);
+    else need.push({ skill: name });
+  }
+
+  return rowToProject(
+    row,
+    have,
+    need,
+    (memberRows ?? []).map((m) => m.user_id),
+  );
+}
+
 export async function fetchAllProjects(): Promise<OrbytProject[]> {
   const [{ data: rows }, members, ps] = await Promise.all([
     supabase.from("projects").select("*").order("created_at", { ascending: false }),
@@ -779,7 +807,9 @@ export async function fetchProjectTasks(projectId: number): Promise<OrbytTask[]>
 export async function fetchProjectMembers(projectId: number): Promise<OrbytProjectMember[]> {
   const { data } = await supabase
     .from("project_members")
-    .select("member_role, users!fk_project_members_user(user_id, first_name, last_name, avatar_url)")
+    .select(
+      "member_role, users!fk_project_members_user(user_id, first_name, last_name, avatar_url)",
+    )
     .eq("project_id", projectId);
 
   return (data ?? [])
@@ -815,9 +845,8 @@ export async function fetchProjectActivity(projectId: number): Promise<OrbytTask
     .order("created_at", { ascending: false });
 
   return (data ?? []).map((r) => {
-    const actor = (
-      r as unknown as { users: { first_name: string; last_name: string } | null }
-    ).users;
+    const actor = (r as unknown as { users: { first_name: string; last_name: string } | null })
+      .users;
     return {
       id: r.activity_id,
       projectId: r.project_id,
