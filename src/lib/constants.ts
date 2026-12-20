@@ -33,6 +33,19 @@ export const MAJORS = [
   "Other",
 ];
 
+export function daysSince(iso: string): number {
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  return Math.floor(diff / 86400000);
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export function relativeTime(iso: string): string {
   const t = new Date(iso).getTime();
   const diff = Math.max(0, Date.now() - t);

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-import { relativeTime } from "./constants";
+import type { Database } from "@/integrations/supabase/types";
+import { relativeTime, daysSince } from "./constants";
 
 export interface OrbytUser {
   id: number;
@@ -964,6 +965,19 @@ export async function renumberTaskColumn(
 }
 
 // ---------- Admin ----------
+//
+// Everything below is computed client-side from the base tables (users, projects,
+// project_members, project_skills, user_skills, skills, connections, ratings, tasks,
+// task_activity) - no new views/functions/migrations. project_reviews and the 5
+// existing milestone views (v_user_avg_rating, v_showcase, v_friends, v_match_scores,
+// v_platform_stats) are deliberately not used here, even though they exist, to keep
+// this surface answerable from the table list alone.
+//
+// There is no last-login/last-active column anywhere (not on users, not exposed from
+// auth.users), so "last activity" for a USER falls back to their signup date
+// (users.created_at, shown as "Joined <date>"). For a PROJECT, "last activity" is the
+// most recent task_activity.created_at, falling back to projects.created_at when the
+// project has no task activity yet.
 
 export interface OrbytAdminUser {
   id: number;
@@ -971,33 +985,171 @@ export interface OrbytAdminUser {
   lastName: string;
   email: string;
   avatarUrl?: string;
+  university: string | null;
+  major: string | null;
   role: string;
   isBlocked: boolean;
   createdAt: string;
+  skills: string[];
 }
 
-export interface OrbytPlatformStats {
+export interface OrbytAdminProjectRow {
+  id: number;
+  title: string;
+  captainId: number;
+  captainName: string;
+  status: "looking_for_team" | "in_progress" | "done";
+  teamCount: number;
+  tasksDone: number;
+  tasksTotal: number;
+  lastActivityAt: string;
+  createdAt: string;
+}
+
+export interface OrbytAdminActivityItem {
+  id: string;
+  description: string;
+  createdAt: string;
+}
+
+export interface OrbytAdminOverviewActivityItem extends OrbytAdminActivityItem {
+  actorName: string;
+  rest: string;
+}
+
+export interface OrbytAdminOverview {
   totalUsers: number;
-  totalProjects: number;
-  totalConnections: number;
-  totalRatings: number;
+  inProgressCount: number;
+  lookingForTeamCount: number;
+  pendingConnectionsCount: number;
+  needsAttention: {
+    staleInProgress: { count: number; names: string[] };
+    stalePending: { count: number };
+    staleLookingForTeam: { count: number };
+  };
+  byStatus: { looking: number; inProgress: number; done: number };
+  skillGap: { skill: string; need: number; have: number }[];
+  recentActivity: OrbytAdminOverviewActivityItem[];
 }
 
-export async function fetchAllUsersForAdmin(): Promise<OrbytAdminUser[]> {
-  const { data } = await supabase
-    .from("users")
-    .select("user_id, first_name, last_name, email, avatar_url, role, is_blocked, created_at")
-    .order("created_at", { ascending: false });
-  return (data ?? []).map((u) => ({
-    id: u.user_id,
-    firstName: u.first_name,
-    lastName: u.last_name,
-    email: u.email,
-    avatarUrl: u.avatar_url ?? undefined,
-    role: u.role,
-    isBlocked: u.is_blocked,
-    createdAt: relativeTime(u.created_at),
-  }));
+export interface OrbytAdminProjectDetail {
+  id: number;
+  title: string;
+  description: string;
+  link: string | null;
+  status: OrbytAdminProjectRow["status"];
+  captainId: number;
+  captainName: string;
+  createdAt: string;
+  lastActivityAt: string;
+  skillsHave: string[];
+  skillsNeed: string[];
+  tasksDone: number;
+  tasksInProgress: number;
+  tasksTodo: number;
+  tasksOverdue: number;
+  team: { id: number; name: string; role: string; tasksDone: number; tasksTotal: number }[];
+  activity: OrbytAdminActivityItem[];
+}
+
+export interface OrbytAdminUserDetail {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  avatarUrl?: string;
+  university: string | null;
+  major: string | null;
+  role: string;
+  isBlocked: boolean;
+  createdAt: string;
+  averageRating: number | null;
+  skills: string[];
+  projects: { id: number; title: string; status: OrbytAdminProjectRow["status"]; role: string }[];
+  connections: { id: number; userId: number; name: string; status: string }[];
+  activity: OrbytAdminActivityItem[];
+}
+
+type AdminUserRow = Database["orbyt"]["Tables"]["users"]["Row"];
+type AdminProjectRowRaw = Database["orbyt"]["Tables"]["projects"]["Row"];
+type AdminMemberRow = Database["orbyt"]["Tables"]["project_members"]["Row"];
+type AdminTaskRow = Database["orbyt"]["Tables"]["tasks"]["Row"];
+type AdminTaskActivityRow = Database["orbyt"]["Tables"]["task_activity"]["Row"];
+type AdminConnectionRow = Database["orbyt"]["Tables"]["connections"]["Row"];
+
+async function loadAdminBaseData() {
+  const [
+    { data: users },
+    { data: projects },
+    { data: members },
+    { data: projectSkills },
+    { data: userSkills },
+    { data: skills },
+    { data: connections },
+    { data: ratings },
+    { data: tasks },
+    { data: taskActivity },
+  ] = await Promise.all([
+    supabase.from("users").select("*"),
+    supabase.from("projects").select("*"),
+    supabase.from("project_members").select("*"),
+    supabase.from("project_skills").select("*"),
+    supabase.from("user_skills").select("*"),
+    supabase.from("skills").select("*"),
+    supabase.from("connections").select("*"),
+    supabase.from("ratings").select("*"),
+    supabase.from("tasks").select("*"),
+    supabase.from("task_activity").select("*"),
+  ]);
+  return {
+    users: users ?? [],
+    projects: projects ?? [],
+    members: members ?? [],
+    projectSkills: projectSkills ?? [],
+    userSkills: userSkills ?? [],
+    skills: skills ?? [],
+    connections: connections ?? [],
+    ratings: ratings ?? [],
+    tasks: tasks ?? [],
+    taskActivity: taskActivity ?? [],
+  };
+}
+
+const TASK_STATUS_LABEL: Record<string, string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  done: "Done",
+};
+
+function describeTaskActivity(a: AdminTaskActivityRow, nameById: Map<number, string>): string {
+  const actorName = a.actor_id != null ? (nameById.get(a.actor_id) ?? "Someone") : "Someone";
+  switch (a.action) {
+    case "created":
+      return `${actorName} created "${a.task_title}"`;
+    case "status_changed":
+      return `${actorName} moved "${a.task_title}" to ${TASK_STATUS_LABEL[a.to_value ?? ""] ?? a.to_value}`;
+    case "assigned":
+      return a.to_value
+        ? `${actorName} assigned "${a.task_title}" to ${a.to_value}`
+        : `${actorName} unassigned "${a.task_title}"`;
+    case "deleted":
+      return `${actorName} deleted "${a.task_title}"`;
+    default:
+      return `${actorName} updated "${a.task_title}"`;
+  }
+}
+
+function lastActivityByProjectMap(taskActivity: AdminTaskActivityRow[]): Map<number, string> {
+  const map = new Map<number, string>();
+  for (const a of taskActivity) {
+    const cur = map.get(a.project_id);
+    if (!cur || a.created_at > cur) map.set(a.project_id, a.created_at);
+  }
+  return map;
+}
+
+function isTaskOverdue(t: AdminTaskRow): boolean {
+  return t.due_date != null && t.status !== "done" && new Date(t.due_date).getTime() < Date.now();
 }
 
 export async function setUserBlocked(userId: number, isBlocked: boolean) {
@@ -1008,12 +1160,352 @@ export async function setUserBlocked(userId: number, isBlocked: boolean) {
   if (error) throw error;
 }
 
-export async function fetchPlatformStats(): Promise<OrbytPlatformStats> {
-  const { data } = await supabase.from("v_platform_stats").select("*").maybeSingle();
+export async function fetchAdminUsers(): Promise<OrbytAdminUser[]> {
+  const { users, userSkills, skills } = await loadAdminBaseData();
+  const skillNameById = new Map(skills.map((s) => [s.skill_id, s.skill_name]));
+  const skillsByUser = new Map<number, string[]>();
+  for (const us of userSkills) {
+    const name = skillNameById.get(us.skill_id);
+    if (!name) continue;
+    const arr = skillsByUser.get(us.user_id) ?? [];
+    arr.push(name);
+    skillsByUser.set(us.user_id, arr);
+  }
+  return users.map((u: AdminUserRow) => ({
+    id: u.user_id,
+    firstName: u.first_name,
+    lastName: u.last_name,
+    email: u.email,
+    avatarUrl: u.avatar_url ?? undefined,
+    university: u.university,
+    major: u.major,
+    role: u.role,
+    isBlocked: u.is_blocked,
+    createdAt: u.created_at,
+    skills: skillsByUser.get(u.user_id) ?? [],
+  }));
+}
+
+export async function fetchAdminProjects(): Promise<OrbytAdminProjectRow[]> {
+  const { users, projects, members, tasks, taskActivity } = await loadAdminBaseData();
+  const nameById = new Map(users.map((u) => [u.user_id, `${u.first_name} ${u.last_name}`]));
+  const teamCountByProject = new Map<number, number>();
+  for (const m of members) {
+    teamCountByProject.set(m.project_id, (teamCountByProject.get(m.project_id) ?? 0) + 1);
+  }
+  const tasksByProject = new Map<number, { done: number; total: number }>();
+  for (const t of tasks) {
+    const cur = tasksByProject.get(t.project_id) ?? { done: 0, total: 0 };
+    cur.total += 1;
+    if (t.status === "done") cur.done += 1;
+    tasksByProject.set(t.project_id, cur);
+  }
+  const lastActivityByProject = lastActivityByProjectMap(taskActivity);
+
+  return projects.map((p: AdminProjectRowRaw) => ({
+    id: p.project_id,
+    title: p.title,
+    captainId: p.captain_id,
+    captainName: nameById.get(p.captain_id) ?? `User #${p.captain_id}`,
+    status: p.status as OrbytAdminProjectRow["status"],
+    teamCount: teamCountByProject.get(p.project_id) ?? 0,
+    tasksDone: tasksByProject.get(p.project_id)?.done ?? 0,
+    tasksTotal: tasksByProject.get(p.project_id)?.total ?? 0,
+    lastActivityAt: lastActivityByProject.get(p.project_id) ?? p.created_at,
+    createdAt: p.created_at,
+  }));
+}
+
+export async function fetchAdminOverview(): Promise<OrbytAdminOverview> {
+  const {
+    users,
+    projects,
+    members,
+    projectSkills,
+    userSkills,
+    skills,
+    connections,
+    ratings,
+    taskActivity,
+  } = await loadAdminBaseData();
+
+  const inProgress = projects.filter((p) => p.status === "in_progress");
+  const lookingForTeam = projects.filter((p) => p.status === "looking_for_team");
+  const done = projects.filter((p) => p.status === "done");
+  const pendingConnections = connections.filter((c) => c.status === "pending");
+
+  const lastActivityByProject = lastActivityByProjectMap(taskActivity);
+  const lastActivityFor = (p: AdminProjectRowRaw) =>
+    lastActivityByProject.get(p.project_id) ?? p.created_at;
+
+  const staleInProgress = inProgress.filter((p) => daysSince(lastActivityFor(p)) >= 14);
+
+  const stalePending = pendingConnections.filter((c) => daysSince(c.created_at) >= 7);
+
+  const lastJoinByProject = new Map<number, string>();
+  for (const m of members) {
+    const cur = lastJoinByProject.get(m.project_id);
+    if (!cur || m.joined_at > cur) lastJoinByProject.set(m.project_id, m.joined_at);
+  }
+  const staleLookingForTeam = lookingForTeam.filter((p) => {
+    const lastJoin = lastJoinByProject.get(p.project_id);
+    return lastJoin != null && daysSince(lastJoin) >= 7;
+  });
+
+  const skillNameById = new Map(skills.map((s) => [s.skill_id, s.skill_name]));
+  const needCountBySkill = new Map<number, number>();
+  for (const ps of projectSkills) {
+    if (ps.skill_type !== "need") continue;
+    needCountBySkill.set(ps.skill_id, (needCountBySkill.get(ps.skill_id) ?? 0) + 1);
+  }
+  const haveCountBySkill = new Map<number, number>();
+  for (const us of userSkills) {
+    haveCountBySkill.set(us.skill_id, (haveCountBySkill.get(us.skill_id) ?? 0) + 1);
+  }
+  const skillGap = Array.from(needCountBySkill.entries())
+    .map(([skillId, need]) => ({
+      skill: skillNameById.get(skillId) ?? `Skill #${skillId}`,
+      need,
+      have: haveCountBySkill.get(skillId) ?? 0,
+    }))
+    .filter((s) => s.need > s.have)
+    .sort((a, b) => b.need - b.have - (a.need - a.have))
+    .slice(0, 3);
+
+  const nameById = new Map(users.map((u) => [u.user_id, `${u.first_name} ${u.last_name}`]));
+  const projectTitleById = new Map(projects.map((p) => [p.project_id, p.title]));
+
+  const items: { actorName: string; rest: string; createdAt: string }[] = [];
+  for (const p of projects) {
+    items.push({
+      actorName: nameById.get(p.captain_id) ?? "Someone",
+      rest: `created project ${p.title}`,
+      createdAt: p.created_at,
+    });
+  }
+  for (const a of taskActivity) {
+    if (a.action !== "status_changed" || a.to_value !== "done") continue;
+    items.push({
+      actorName: (a.actor_id != null ? nameById.get(a.actor_id) : null) ?? "Someone",
+      rest: `completed a task in ${projectTitleById.get(a.project_id) ?? "a project"}`,
+      createdAt: a.created_at,
+    });
+  }
+  for (const r of ratings) {
+    items.push({
+      actorName: nameById.get(r.rater_id) ?? "Someone",
+      rest: `rated ${nameById.get(r.rated_user_id) ?? "someone"} in ${projectTitleById.get(r.project_id) ?? "a project"}`,
+      createdAt: r.created_at,
+    });
+  }
+  for (const c of connections) {
+    items.push({
+      actorName: nameById.get(c.sender_id) ?? "Someone",
+      rest: `sent a connection request to ${nameById.get(c.receiver_id) ?? "someone"}`,
+      createdAt: c.created_at,
+    });
+  }
+  for (const m of members) {
+    if (m.member_role === "captain") continue;
+    items.push({
+      actorName: nameById.get(m.user_id) ?? "Someone",
+      rest: `joined ${projectTitleById.get(m.project_id) ?? "a project"}`,
+      createdAt: m.joined_at,
+    });
+  }
+  items.sort((a, b) => (a.createdAt > b.createdAt ? -1 : 1));
+
   return {
-    totalUsers: data?.total_users ?? 0,
-    totalProjects: data?.total_projects ?? 0,
-    totalConnections: data?.total_connections ?? 0,
-    totalRatings: data?.total_ratings ?? 0,
+    totalUsers: users.length,
+    inProgressCount: inProgress.length,
+    lookingForTeamCount: lookingForTeam.length,
+    pendingConnectionsCount: pendingConnections.length,
+    needsAttention: {
+      staleInProgress: {
+        count: staleInProgress.length,
+        names: staleInProgress.map((p) => p.title),
+      },
+      stalePending: { count: stalePending.length },
+      staleLookingForTeam: { count: staleLookingForTeam.length },
+    },
+    byStatus: { looking: lookingForTeam.length, inProgress: inProgress.length, done: done.length },
+    skillGap,
+    recentActivity: items.slice(0, 4).map((it, i) => ({
+      id: String(i),
+      description: `${it.actorName} ${it.rest}`,
+      ...it,
+    })),
+  };
+}
+
+export async function fetchAdminProjectDetail(
+  projectId: number,
+): Promise<OrbytAdminProjectDetail | null> {
+  const { users, projects, members, projectSkills, skills, tasks, taskActivity } =
+    await loadAdminBaseData();
+  const project = projects.find((p) => p.project_id === projectId);
+  if (!project) return null;
+
+  const nameById = new Map(users.map((u) => [u.user_id, `${u.first_name} ${u.last_name}`]));
+  const skillNameById = new Map(skills.map((s) => [s.skill_id, s.skill_name]));
+
+  const have = projectSkills
+    .filter((ps) => ps.project_id === projectId && ps.skill_type === "have")
+    .map((ps) => skillNameById.get(ps.skill_id))
+    .filter((n): n is string => !!n);
+  const need = projectSkills
+    .filter((ps) => ps.project_id === projectId && ps.skill_type === "need")
+    .map((ps) => skillNameById.get(ps.skill_id))
+    .filter((n): n is string => !!n);
+
+  const projectTasks = tasks.filter((t: AdminTaskRow) => t.project_id === projectId);
+
+  const projectActivity = taskActivity
+    .filter((a: AdminTaskActivityRow) => a.project_id === projectId)
+    .sort((a, b) => (a.created_at > b.created_at ? -1 : 1));
+  const lastActivityAt = projectActivity[0]?.created_at ?? project.created_at;
+
+  const tasksDoneByUser = new Map<number, number>();
+  const tasksTotalByUser = new Map<number, number>();
+  for (const t of projectTasks) {
+    if (t.assignee_id == null) continue;
+    tasksTotalByUser.set(t.assignee_id, (tasksTotalByUser.get(t.assignee_id) ?? 0) + 1);
+    if (t.status === "done")
+      tasksDoneByUser.set(t.assignee_id, (tasksDoneByUser.get(t.assignee_id) ?? 0) + 1);
+  }
+
+  const team = members
+    .filter((m: AdminMemberRow) => m.project_id === projectId)
+    .map((m) => ({
+      id: m.user_id,
+      name: nameById.get(m.user_id) ?? `User #${m.user_id}`,
+      role: m.member_role,
+      tasksDone: tasksDoneByUser.get(m.user_id) ?? 0,
+      tasksTotal: tasksTotalByUser.get(m.user_id) ?? 0,
+    }));
+
+  const activity = projectActivity.slice(0, 20).map((a) => ({
+    id: String(a.activity_id),
+    description: describeTaskActivity(a, nameById),
+    createdAt: a.created_at,
+  }));
+
+  return {
+    id: project.project_id,
+    title: project.title,
+    description: project.description,
+    link: project.link,
+    status: project.status as OrbytAdminProjectRow["status"],
+    captainId: project.captain_id,
+    captainName: nameById.get(project.captain_id) ?? `User #${project.captain_id}`,
+    createdAt: project.created_at,
+    lastActivityAt,
+    skillsHave: have,
+    skillsNeed: need,
+    tasksDone: projectTasks.filter((t) => t.status === "done").length,
+    tasksInProgress: projectTasks.filter((t) => t.status === "in_progress").length,
+    tasksTodo: projectTasks.filter((t) => t.status === "todo").length,
+    tasksOverdue: projectTasks.filter(isTaskOverdue).length,
+    team,
+    activity,
+  };
+}
+
+export async function fetchAdminUserDetail(userId: number): Promise<OrbytAdminUserDetail | null> {
+  const { users, projects, members, userSkills, skills, connections, ratings, taskActivity } =
+    await loadAdminBaseData();
+  const user = users.find((u) => u.user_id === userId);
+  if (!user) return null;
+
+  const nameById = new Map(users.map((u) => [u.user_id, `${u.first_name} ${u.last_name}`]));
+  const skillNameById = new Map(skills.map((s) => [s.skill_id, s.skill_name]));
+  const projectById = new Map(projects.map((p) => [p.project_id, p]));
+
+  const userSkillNames = userSkills
+    .filter((us) => us.user_id === userId)
+    .map((us) => skillNameById.get(us.skill_id))
+    .filter((n): n is string => !!n);
+
+  const myMemberships = members.filter((m: AdminMemberRow) => m.user_id === userId);
+  const projectsList = myMemberships
+    .map((m) => {
+      const p = projectById.get(m.project_id);
+      return p
+        ? {
+            id: p.project_id,
+            title: p.title,
+            status: p.status as OrbytAdminProjectRow["status"],
+            role: m.member_role,
+          }
+        : null;
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+
+  const myRatings = ratings.filter((r) => r.rated_user_id === userId);
+  const averageRating =
+    myRatings.length > 0
+      ? Number((myRatings.reduce((s, r) => s + r.overall_stars, 0) / myRatings.length).toFixed(2))
+      : null;
+
+  const myConnections = connections.filter(
+    (c: AdminConnectionRow) => c.sender_id === userId || c.receiver_id === userId,
+  );
+  const connectionsList = myConnections.map((c) => {
+    const otherId = c.sender_id === userId ? c.receiver_id : c.sender_id;
+    return {
+      id: c.connection_id,
+      userId: otherId,
+      name: nameById.get(otherId) ?? `User #${otherId}`,
+      status: c.status,
+    };
+  });
+
+  const items: { description: string; createdAt: string }[] = [];
+  for (const a of taskActivity) {
+    if (a.actor_id !== userId) continue;
+    const projectTitle = projectById.get(a.project_id)?.title ?? "a project";
+    if (a.action === "status_changed" && a.to_value === "done") {
+      items.push({ description: `Completed a task in ${projectTitle}`, createdAt: a.created_at });
+    } else if (a.action === "assigned") {
+      items.push({
+        description: `Was assigned a task in ${projectTitle}`,
+        createdAt: a.created_at,
+      });
+    }
+  }
+  for (const c of myConnections) {
+    if (c.status !== "accepted") continue;
+    const otherId = c.sender_id === userId ? c.receiver_id : c.sender_id;
+    items.push({
+      description: `Accepted a connection with ${nameById.get(otherId) ?? "someone"}`,
+      createdAt: c.responded_at ?? c.created_at,
+    });
+  }
+  for (const m of myMemberships) {
+    if (m.member_role === "captain") continue;
+    items.push({
+      description: `Joined ${projectById.get(m.project_id)?.title ?? "a project"}`,
+      createdAt: m.joined_at,
+    });
+  }
+  items.push({ description: "Joined Orbyt", createdAt: user.created_at });
+  items.sort((a, b) => (a.createdAt > b.createdAt ? -1 : 1));
+
+  return {
+    id: user.user_id,
+    firstName: user.first_name,
+    lastName: user.last_name,
+    email: user.email,
+    avatarUrl: user.avatar_url ?? undefined,
+    university: user.university,
+    major: user.major,
+    role: user.role,
+    isBlocked: user.is_blocked,
+    createdAt: user.created_at,
+    averageRating,
+    skills: userSkillNames,
+    projects: projectsList,
+    connections: connectionsList,
+    activity: items.slice(0, 10).map((it, i) => ({ id: String(i), ...it })),
   };
 }
