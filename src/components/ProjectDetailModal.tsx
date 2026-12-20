@@ -12,8 +12,10 @@ export function ProjectDetailModal({
   onClose,
   project,
   isCaptain,
+  isMember,
   onConnect,
   onEdit,
+  onOpenWorkspace,
   members,
   onStatusChange,
 }: {
@@ -21,8 +23,10 @@ export function ProjectDetailModal({
   onClose: () => void;
   project: OrbytProject;
   isCaptain: boolean;
+  isMember?: boolean;
   onConnect: () => void;
   onEdit: () => void;
+  onOpenWorkspace?: () => void;
   members?: Array<{ id: number; firstName: string; lastName: string }>;
   onStatusChange?: () => void;
 }) {
@@ -177,19 +181,26 @@ export function ProjectDetailModal({
           </>
         )}
       </div>
-      <div className="flex gap-2 mt-6">
-        <Button variant="ghost" full onClick={onClose}>
-          Close
-        </Button>
-        {isCaptain ? (
-          <Button full onClick={onEdit}>
-            Edit project
-          </Button>
-        ) : (
-          <Button full onClick={onConnect}>
-            Connect →
+      <div className="flex flex-col gap-2 mt-6">
+        {isMember && onOpenWorkspace && (
+          <Button variant="ghost" full onClick={onOpenWorkspace}>
+            Open workspace →
           </Button>
         )}
+        <div className="flex gap-2">
+          <Button variant="ghost" full onClick={onClose}>
+            Close
+          </Button>
+          {isCaptain ? (
+            <Button full onClick={onEdit}>
+              Edit project
+            </Button>
+          ) : (
+            <Button full onClick={onConnect}>
+              Connect →
+            </Button>
+          )}
+        </div>
       </div>
     </Modal>
   );

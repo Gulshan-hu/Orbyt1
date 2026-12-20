@@ -267,6 +267,34 @@ export async function fetchUser(id: number): Promise<OrbytUser | null> {
   );
 }
 
+export async function fetchProject(projectId: number): Promise<OrbytProject | null> {
+  const [{ data: row }, { data: memberRows }, { data: skillRows }] = await Promise.all([
+    supabase.from("projects").select("*").eq("project_id", projectId).maybeSingle(),
+    supabase.from("project_members").select("user_id").eq("project_id", projectId),
+    supabase
+      .from("project_skills")
+      .select("skill_type, skills(skill_name)")
+      .eq("project_id", projectId),
+  ]);
+  if (!row) return null;
+
+  const have: string[] = [];
+  const need: { skill: string }[] = [];
+  for (const r of skillRows ?? []) {
+    const name = (r as unknown as { skills: { skill_name: string } | null }).skills?.skill_name;
+    if (!name) continue;
+    if (r.skill_type === "have") have.push(name);
+    else need.push({ skill: name });
+  }
+
+  return rowToProject(
+    row,
+    have,
+    need,
+    (memberRows ?? []).map((m) => m.user_id),
+  );
+}
+
 export async function fetchAllProjects(): Promise<OrbytProject[]> {
   const [{ data: rows }, members, ps] = await Promise.all([
     supabase.from("projects").select("*").order("created_at", { ascending: false }),
@@ -683,7 +711,7 @@ export async function fetchCompletedProjects(): Promise<OrbytShowcaseProject[]> 
     captainName: r.captain_name,
     teamMembersText: r.team_members ?? "",
     skillsText: r.skills ?? "",
-    avgReview: r.avg_review ?? null,
+    avgReview: r.avg_review != null ? Number(r.avg_review) : null,
   }));
 }
 
@@ -695,6 +723,244 @@ export async function fetchProjectMatchScores(userId: number): Promise<Map<numbe
     .select("project_id, match_score")
     .eq("user_id", userId);
   return new Map((data ?? []).map((r) => [r.project_id, Number(r.match_score) || 0]));
+}
+
+// ---------- Tasks ----------
+
+export interface OrbytTask {
+  id: number;
+  projectId: number;
+  title: string;
+  description: string | null;
+  status: "todo" | "in_progress" | "done";
+  priority: "low" | "medium" | "high";
+  assigneeId: number | null;
+  createdBy: number | null;
+  dueDate: string | null;
+  position: number;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrbytTaskActivity {
+  id: number;
+  projectId: number;
+  taskId: number;
+  taskTitle: string;
+  actorName: string;
+  action: "created" | "status_changed" | "assigned" | "deleted";
+  fromValue: string | null;
+  toValue: string | null;
+  createdAt: string;
+}
+
+export interface OrbytProjectMember {
+  id: number;
+  firstName: string;
+  lastName: string;
+  avatarUrl?: string;
+  role: string;
+}
+
+function rowToTask(row: {
+  task_id: number;
+  project_id: number;
+  title: string;
+  description: string | null;
+  status: string;
+  priority: string;
+  assignee_id: number | null;
+  created_by: number | null;
+  due_date: string | null;
+  position: number;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}): OrbytTask {
+  return {
+    id: row.task_id,
+    projectId: row.project_id,
+    title: row.title,
+    description: row.description,
+    status: row.status as OrbytTask["status"],
+    priority: row.priority as OrbytTask["priority"],
+    assigneeId: row.assignee_id,
+    createdBy: row.created_by,
+    dueDate: row.due_date,
+    position: row.position,
+    completedAt: row.completed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function fetchProjectTasks(projectId: number): Promise<OrbytTask[]> {
+  const { data } = await supabase
+    .from("tasks")
+    .select("*")
+    .eq("project_id", projectId)
+    .order("position", { ascending: true });
+  return (data ?? []).map(rowToTask);
+}
+
+export async function fetchProjectMembers(projectId: number): Promise<OrbytProjectMember[]> {
+  const { data } = await supabase
+    .from("project_members")
+    .select(
+      "member_role, users!fk_project_members_user(user_id, first_name, last_name, avatar_url)",
+    )
+    .eq("project_id", projectId);
+
+  return (data ?? [])
+    .map((r) => {
+      const u = (
+        r as unknown as {
+          users: {
+            user_id: number;
+            first_name: string;
+            last_name: string;
+            avatar_url: string | null;
+          } | null;
+        }
+      ).users;
+      if (!u) return null;
+      const member: OrbytProjectMember = {
+        id: u.user_id,
+        firstName: u.first_name,
+        lastName: u.last_name,
+        avatarUrl: u.avatar_url ?? undefined,
+        role: r.member_role,
+      };
+      return member;
+    })
+    .filter((m): m is OrbytProjectMember => m !== null);
+}
+
+export async function fetchProjectActivity(projectId: number): Promise<OrbytTaskActivity[]> {
+  const { data } = await supabase
+    .from("task_activity")
+    .select("*, users!fk_task_activity_actor(first_name, last_name)")
+    .eq("project_id", projectId)
+    .order("created_at", { ascending: false });
+
+  return (data ?? []).map((r) => {
+    const actor = (r as unknown as { users: { first_name: string; last_name: string } | null })
+      .users;
+    return {
+      id: r.activity_id,
+      projectId: r.project_id,
+      taskId: r.task_id,
+      taskTitle: r.task_title,
+      actorName: actor ? `${actor.first_name} ${actor.last_name}` : "Someone",
+      action: r.action as OrbytTaskActivity["action"],
+      fromValue: r.from_value,
+      toValue: r.to_value,
+      createdAt: relativeTime(r.created_at),
+    };
+  });
+}
+
+export async function createTask(args: {
+  projectId: number;
+  title: string;
+  createdBy: number;
+  position: number;
+}): Promise<OrbytTask> {
+  const { data, error } = await supabase
+    .from("tasks")
+    .insert({
+      project_id: args.projectId,
+      title: args.title,
+      created_by: args.createdBy,
+      position: args.position,
+    })
+    .select()
+    .single();
+  if (error || !data) throw error;
+  return rowToTask(data);
+}
+
+export async function updateTask(
+  taskId: number,
+  updates: {
+    title: string;
+    description: string | null;
+    priority: OrbytTask["priority"];
+    assigneeId: number | null;
+    dueDate: string | null;
+    status: OrbytTask["status"];
+  },
+): Promise<void> {
+  const { error } = await supabase
+    .from("tasks")
+    .update({
+      title: updates.title,
+      description: updates.description,
+      priority: updates.priority,
+      assignee_id: updates.assigneeId,
+      due_date: updates.dueDate,
+      status: updates.status,
+    })
+    .eq("task_id", taskId);
+  if (error) throw error;
+}
+
+export async function moveTask(
+  taskId: number,
+  status: OrbytTask["status"],
+  position: number,
+): Promise<void> {
+  const { error } = await supabase.from("tasks").update({ status, position }).eq("task_id", taskId);
+  if (error) throw error;
+}
+
+export async function deleteTask(taskId: number): Promise<void> {
+  const { error } = await supabase.from("tasks").delete().eq("task_id", taskId);
+  if (error) throw error;
+}
+
+// Fractional indexing for drag-and-drop ordering within a column: a dropped card's
+// position is the midpoint of its new neighbors, so reordering touches only the
+// moved row. When repeated inserts shrink the gap below 1e-6 (float precision
+// floor), renumberTaskColumn spaces that column back out in steps of 1000.
+export function computeTaskPosition(
+  prevPosition: number | null,
+  nextPosition: number | null,
+): number {
+  if (prevPosition !== null && nextPosition !== null) return (prevPosition + nextPosition) / 2;
+  if (prevPosition !== null) return prevPosition + 1000;
+  if (nextPosition !== null) return nextPosition / 2;
+  return 1000;
+}
+
+export function taskPositionGapTooSmall(
+  prevPosition: number | null,
+  nextPosition: number | null,
+): boolean {
+  if (prevPosition === null || nextPosition === null) return false;
+  return nextPosition - prevPosition < 1e-6;
+}
+
+export async function renumberTaskColumn(
+  projectId: number,
+  status: OrbytTask["status"],
+): Promise<void> {
+  const { data } = await supabase
+    .from("tasks")
+    .select("task_id")
+    .eq("project_id", projectId)
+    .eq("status", status)
+    .order("position", { ascending: true });
+
+  await Promise.all(
+    (data ?? []).map((row, index) =>
+      supabase
+        .from("tasks")
+        .update({ position: (index + 1) * 1000 })
+        .eq("task_id", row.task_id),
+    ),
+  );
 }
 
 // ---------- Admin ----------

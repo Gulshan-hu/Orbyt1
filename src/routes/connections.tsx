@@ -30,6 +30,7 @@ function ConnectionsPage() {
   const [pending, setPending] = useState<OrbytPendingRequest[]>([]);
   const [connections, setConnections] = useState<OrbytUser[]>([]);
   const [projects, setProjects] = useState<OrbytProject[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!authLoading && !user) navigate({ to: "/login" });
@@ -46,6 +47,7 @@ function ConnectionsPage() {
       setConnections(conns);
       setPending(reqs);
       setProjects(projs);
+      setLoading(false);
     };
     load();
   }, [userId]);
@@ -67,7 +69,7 @@ function ConnectionsPage() {
     <DashboardLayout>
       <h1 className="text-white text-[28px] mb-2">My Network</h1>
       <p className="text-[#A1A1A1] text-[15px] font-[Proza_Libre] mb-8">
-        {connections.length} connections
+        {loading ? "Loading..." : `${connections.length} connections`}
       </p>
 
       <div className="flex gap-7 border-b border-[#2A2A2A] mb-8">
@@ -92,7 +94,7 @@ function ConnectionsPage() {
           <p className="text-[#A1A1A1] text-[13px] font-[Proza_Libre] mb-4">
             People you've connected with through connection requests
           </p>
-          {connections.length === 0 ? (
+          {loading ? null : connections.length === 0 ? (
             <p className="text-[#A1A1A1] font-[Proza_Libre]">No connections yet.</p>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
