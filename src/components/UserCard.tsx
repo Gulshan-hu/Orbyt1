@@ -107,7 +107,7 @@ export function UserCard({ user, recommended }: { user: OrbytUser; recommended?:
             onClick={handleConnect}
             disabled={sending}
           >
-            {sending ? "Sending..." : "Connect →"}
+            {sending ? "Sending..." : "Connect"}
           </Button>
         </div>
       </motion.div>

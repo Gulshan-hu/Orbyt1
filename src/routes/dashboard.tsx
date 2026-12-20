@@ -171,7 +171,7 @@ function Dashboard() {
                 onChange={(e) => setSort(e.target.value)}
                 className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[10px] px-3.5 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre]"
               >
-                <option>Match Score ↓</option>
+                <option>Match Score</option>
                 <option>Newest</option>
               </select>
             </div>

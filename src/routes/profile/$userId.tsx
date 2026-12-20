@@ -230,7 +230,7 @@ function ProfilePage() {
                       </div>
                       <div className="mt-4 flex gap-2">
                         <Button variant="ghost" onClick={() => setDetailProject(p)}>
-                          View project →
+                          View project
                         </Button>
                         {isOwn && isCaptain && (
                           <Button variant="ghost" onClick={() => setEditProject(p)}>

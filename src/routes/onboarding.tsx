@@ -431,16 +431,11 @@ function Onboarding() {
                             }}
                             className={`text-left bg-[#111111] border rounded-[16px] p-7 transition hover:border-[#E2E2E2] ${data.hasProject === opt.key ? "border-white bg-[#1A1A1A]" : "border-[#2A2A2A]"}`}
                           >
-                            <div className="flex justify-between items-center">
-                              <div>
-                                <div className="text-white text-[16px] font-[Unbounded]">
-                                  {opt.t}
-                                </div>
-                                <div className="text-[#A1A1A1] text-[13px] font-[Proza_Libre] mt-1">
-                                  {opt.s}
-                                </div>
+                            <div>
+                              <div className="text-white text-[16px] font-[Unbounded]">{opt.t}</div>
+                              <div className="text-[#A1A1A1] text-[13px] font-[Proza_Libre] mt-1">
+                                {opt.s}
                               </div>
-                              <span className="text-white text-2xl">→</span>
                             </div>
                           </button>
                         ))}
