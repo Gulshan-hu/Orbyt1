@@ -711,7 +711,7 @@ export async function fetchCompletedProjects(): Promise<OrbytShowcaseProject[]> 
     captainName: r.captain_name,
     teamMembersText: r.team_members ?? "",
     skillsText: r.skills ?? "",
-    avgReview: r.avg_review ?? null,
+    avgReview: r.avg_review != null ? Number(r.avg_review) : null,
   }));
 }
 
