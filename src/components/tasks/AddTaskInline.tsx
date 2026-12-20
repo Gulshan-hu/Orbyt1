@@ -11,6 +11,7 @@ export function AddTaskInline({ onAdd }: { onAdd: (title: string) => Promise<voi
   };
 
   const submit = async () => {
+    if (saving) return;
     const trimmed = title.trim();
     if (!trimmed) {
       cancel();
