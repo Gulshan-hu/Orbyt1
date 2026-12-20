@@ -181,24 +181,26 @@ export function ProjectDetailModal({
           </>
         )}
       </div>
-      <div className="flex gap-2 mt-6">
-        <Button variant="ghost" full onClick={onClose}>
-          Close
-        </Button>
+      <div className="flex flex-col gap-2 mt-6">
         {isMember && onOpenWorkspace && (
           <Button variant="ghost" full onClick={onOpenWorkspace}>
             Open workspace →
           </Button>
         )}
-        {isCaptain ? (
-          <Button full onClick={onEdit}>
-            Edit project
+        <div className="flex gap-2">
+          <Button variant="ghost" full onClick={onClose}>
+            Close
           </Button>
-        ) : (
-          <Button full onClick={onConnect}>
-            Connect →
-          </Button>
-        )}
+          {isCaptain ? (
+            <Button full onClick={onEdit}>
+              Edit project
+            </Button>
+          ) : (
+            <Button full onClick={onConnect}>
+              Connect →
+            </Button>
+          )}
+        </div>
       </div>
     </Modal>
   );
