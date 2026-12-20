@@ -33,7 +33,7 @@ export function ActivityTab({ activity }: { activity: OrbytTaskActivity[] }) {
       {activity.map((a) => (
         <div
           key={a.id}
-          className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[12px] px-4 py-3 text-[13px] font-[Proza_Libre]"
+          className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] px-4 py-3 text-[13px] font-[Proza_Libre]"
         >
           <span className="text-white">{describe(a)}</span>
           <span className="text-[#A1A1A1]"> · {a.createdAt}</span>

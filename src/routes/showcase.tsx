@@ -83,7 +83,7 @@ function ShowcaseCard({
             <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">No reviews yet.</p>
           ) : (
             reviews.map((r) => (
-              <div key={r.id} className="border border-[#2A2A2A] rounded-[10px] p-2.5">
+              <div key={r.id} className="border border-[#2A2A2A] rounded-[16px] p-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-white text-[12px] font-[Proza_Libre]">
                     {r.reviewerName}

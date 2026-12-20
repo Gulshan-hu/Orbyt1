@@ -160,7 +160,7 @@ function Dashboard() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as (typeof STATUS_FILTERS)[number])}
-                className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[10px] px-3.5 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre]"
+                className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[999px] px-3.5 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre]"
               >
                 {STATUS_FILTERS.map((s) => (
                   <option key={s}>{s}</option>
@@ -169,7 +169,7 @@ function Dashboard() {
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
-                className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[10px] px-3.5 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre]"
+                className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[999px] px-3.5 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre]"
               >
                 <option>Match Score</option>
                 <option>Newest</option>

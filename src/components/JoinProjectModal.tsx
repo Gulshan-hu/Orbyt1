@@ -66,7 +66,7 @@ export function JoinProjectModal({
             <button
               key={item.skill}
               onClick={() => setSelectedSkill(item.skill)}
-              className={`text-left p-4 rounded-[12px] border transition ${
+              className={`text-left p-4 rounded-[16px] border transition ${
                 selectedSkill === item.skill
                   ? "border-white bg-[#2A2A2A]"
                   : "border-[#2A2A2A] hover:border-[#E2E2E2]"

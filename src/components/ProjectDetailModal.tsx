@@ -96,7 +96,7 @@ export function ProjectDetailModal({
 
         {isCaptain && (
           <>
-            <div className="bg-[#0A0A0A] border border-[#2A2A2A] rounded-[12px] p-4 mb-4">
+            <div className="bg-[#0A0A0A] border border-[#2A2A2A] rounded-[16px] p-4 mb-4">
               <p className="text-white text-[14px] font-[Proza_Libre] mb-3">
                 Change Project Status
               </p>
@@ -106,7 +106,7 @@ export function ProjectDetailModal({
                     key={option.value}
                     onClick={() => handleStatusChange(option.value)}
                     disabled={changingStatus || project.status === option.value}
-                    className={`text-left p-3 rounded-[8px] border transition ${
+                    className={`text-left p-3 rounded-[16px] border transition ${
                       project.status === option.value
                         ? "bg-[#1A1A1A] border-white text-white"
                         : "bg-[#0A0A0A] border-[#2A2A2A] text-[#A1A1A1] hover:border-[#E2E2E2]"

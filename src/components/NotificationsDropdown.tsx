@@ -51,7 +51,7 @@ export function NotificationsDropdown() {
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="relative p-2 text-[#A1A1A1] hover:text-white transition rounded-lg hover:bg-[#1A1A1A]"
+        className="relative p-2 text-[#A1A1A1] hover:text-white transition rounded-[999px] hover:bg-[#1A1A1A]"
       >
         <svg
           width="20"
@@ -76,7 +76,7 @@ export function NotificationsDropdown() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-[380px] bg-[#0A0A0A] border border-[#2A2A2A] rounded-[12px] shadow-xl z-50 max-h-[500px] overflow-hidden flex flex-col">
+          <div className="absolute right-0 mt-2 w-[380px] bg-[#0A0A0A] border border-[#2A2A2A] rounded-[16px] shadow-xl z-50 max-h-[500px] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between p-4 border-b border-[#2A2A2A]">
               <h3 className="text-white text-[16px] font-[Unbounded]">Notifications</h3>
               {unreadCount > 0 && (

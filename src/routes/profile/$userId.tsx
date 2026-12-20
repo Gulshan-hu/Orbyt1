@@ -139,7 +139,7 @@ function ProfilePage() {
               [user.projectCount, "Projects"],
               [user.connectionCount, "Connections"],
             ].map(([n, l]) => (
-              <div key={l as string} className="bg-black rounded-[10px] p-3 text-center">
+              <div key={l as string} className="bg-black rounded-[16px] p-3 text-center">
                 <div className="text-white text-[18px] font-[Unbounded]">{n}</div>
                 <div className="text-[#A1A1A1] text-[11px] font-[Proza_Libre] mt-0.5">{l}</div>
               </div>
@@ -254,7 +254,7 @@ function ProfilePage() {
                   return (
                     <div
                       key={c.id}
-                      className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[12px] p-4 text-center flex flex-col items-center"
+                      className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-4 text-center flex flex-col items-center"
                     >
                       <Avatar name={n} size={44} />
                       <div className="text-white text-[13px] font-[Unbounded] mt-2">{n}</div>

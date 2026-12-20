@@ -64,7 +64,7 @@ export function AddTaskInline({ onAdd }: { onAdd: (title: string) => Promise<voi
         if (e.key === "Escape") cancel();
       }}
       placeholder="Task title…"
-      className="w-full bg-[#0A0A0A] border border-[#2A2A2A] rounded-[12px] px-4 py-2.5 text-[13px] text-white font-[Proza_Libre] placeholder:text-[#A1A1A1] focus:outline-none focus:border-[#E2E2E2]"
+      className="w-full bg-[#0A0A0A] border border-[#2A2A2A] rounded-[999px] px-4 py-2.5 text-[13px] text-white font-[Proza_Libre] placeholder:text-[#A1A1A1] focus:outline-none focus:border-[#E2E2E2]"
     />
   );
 }

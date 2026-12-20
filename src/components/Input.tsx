@@ -6,7 +6,7 @@ import {
 } from "react";
 
 const baseCls =
-  "w-full bg-black border border-[#2A2A2A] rounded-[12px] px-4 py-[14px] text-white text-[15px] font-[Proza_Libre] placeholder:text-[#A1A1A1] focus:border-[#E2E2E2] focus:outline-none transition-colors";
+  "w-full bg-black border border-[#2A2A2A] rounded-[999px] px-4 py-[14px] text-white text-[15px] font-[Proza_Libre] placeholder:text-[#A1A1A1] focus:border-[#E2E2E2] focus:outline-none transition-colors";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className = "", ...rest }, ref) {
