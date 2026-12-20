@@ -478,7 +478,7 @@ function Signup() {
                 <>
                   <h2 className="text-white text-[24px] mb-2">Select your skills</h2>
                   <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mb-6">
-                    Check everything you know — the more the better.
+                    Check everything you know. The more the better.
                   </p>
                   <Input
                     placeholder="Search for a skill..."
