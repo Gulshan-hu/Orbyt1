@@ -37,6 +37,7 @@ function ProfilePage() {
   const [user, setUser] = useState<OrbytUser | null>(null);
   const [projects, setProjects] = useState<OrbytProject[]>([]);
   const [connections, setConnections] = useState<OrbytUser[]>([]);
+  const [profileLoading, setProfileLoading] = useState(true);
 
   useEffect(() => {
     if (!authLoading && !authUser) navigate({ to: "/login" });
@@ -51,10 +52,12 @@ function ProfilePage() {
     setUser(userData);
     setProjects(projectsData);
     setConnections(connectionsData);
+    setProfileLoading(false);
   };
 
   useEffect(() => {
     if (!authUser) return;
+    setProfileLoading(true);
     loadData();
 
     // Set up real-time subscription for user profile updates
@@ -96,6 +99,8 @@ function ProfilePage() {
       supabase.removeChannel(skillsChannel);
     };
   }, [userId, authUser]);
+
+  if (profileLoading) return <DashboardLayout>{null}</DashboardLayout>;
 
   if (!user)
     return (
