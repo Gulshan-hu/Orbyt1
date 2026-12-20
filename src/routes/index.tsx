@@ -73,7 +73,7 @@ function Index() {
             {...fadeUp(0)}
             className="inline-flex border border-[#2A2A2A] bg-[#1A1A1A] rounded-[999px] px-4 py-1.5 text-[12px] text-[#A1A1A1] mb-6"
           >
-            Beta — For Students
+            Beta · For Students
           </motion.span>
           <motion.h1
             {...fadeUp(0.1)}

@@ -184,7 +184,7 @@ export function ProjectDetailModal({
       <div className="flex flex-col gap-2 mt-6">
         {isMember && onOpenWorkspace && (
           <Button variant="ghost" full onClick={onOpenWorkspace}>
-            Open workspace →
+            Open workspace
           </Button>
         )}
         <div className="flex gap-2">
@@ -197,7 +197,7 @@ export function ProjectDetailModal({
             </Button>
           ) : (
             <Button full onClick={onConnect}>
-              Connect →
+              Connect
             </Button>
           )}
         </div>

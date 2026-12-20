@@ -126,7 +126,7 @@ export function ProjectCard({
               className="flex-1 !text-[13px] !px-3 !py-2.5"
               onClick={() => setOpen(true)}
             >
-              Join →
+              Join
             </Button>
           </div>
         </motion.div>
