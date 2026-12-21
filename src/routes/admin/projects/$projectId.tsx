@@ -183,7 +183,7 @@ function AdminProjectDetailPage() {
               {project.team.map((m) => (
                 <div
                   key={m.id}
-                  className="grid grid-cols-[1fr_auto_auto] gap-4 items-center py-3 border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre]"
+                  className="grid grid-cols-[1fr_auto_auto] gap-4 items-center py-3 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
                 >
                   <span className="text-white">{m.name}</span>
                   <span className="text-[#8f8f8f] capitalize">{m.role}</span>

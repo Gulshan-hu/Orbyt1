@@ -122,7 +122,7 @@ function AdminUserDetailPage() {
                   key={p.id}
                   to="/admin/projects/$projectId"
                   params={{ projectId: String(p.id) }}
-                  className="flex items-center justify-between gap-3 py-3.5 border-b border-[#2A2A2A] hover:bg-[#111111] transition"
+                  className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] hover:bg-[#141414] transition"
                 >
                   <div>
                     <div className="text-white text-[14px] font-[Proza_Libre]">{p.title}</div>
@@ -146,7 +146,7 @@ function AdminUserDetailPage() {
               {user.connections.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-3 py-3.5 border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre]"
+                  className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
                 >
                   <span className="text-white">{c.name}</span>
                   <span className="text-[#8f8f8f] capitalize">{c.status}</span>

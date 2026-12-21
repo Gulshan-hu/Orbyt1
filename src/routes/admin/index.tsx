@@ -156,8 +156,10 @@ function OverviewTab({ onNavigateProjects }: { onNavigateProjects: (status?: str
                   type="button"
                   disabled={!r.onClick}
                   onClick={r.onClick ?? undefined}
-                  className={`w-full text-left flex items-center justify-between gap-3 py-3.5 border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] text-[#8f8f8f] ${
-                    r.onClick ? "hover:text-white transition cursor-pointer" : "cursor-default"
+                  className={`w-full text-left flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] text-[#8f8f8f] ${
+                    r.onClick
+                      ? "hover:bg-[#141414] hover:text-white transition cursor-pointer"
+                      : "cursor-default"
                   }`}
                 >
                   <span>{r.label}</span>
@@ -182,7 +184,7 @@ function OverviewTab({ onNavigateProjects }: { onNavigateProjects: (status?: str
             {data.recentActivity.map((a) => (
               <div
                 key={a.id}
-                className="flex items-center justify-between gap-3 py-3.5 border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre]"
+                className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
               >
                 <span className="text-[#8f8f8f] min-w-0 truncate">
                   <span className="text-white font-bold">{a.actorName}</span> {a.rest}
@@ -341,7 +343,7 @@ function UsersTab() {
             onClick={() =>
               navigate({ to: "/admin/users/$userId", params: { userId: String(u.id) } })
             }
-            className="w-full grid grid-cols-[1fr_16px] md:grid-cols-[2fr_1.4fr_1.6fr_1fr_16px] gap-4 items-center py-4 border-b border-[#2A2A2A] text-left hover:bg-[#111111] transition"
+            className="w-full grid grid-cols-[1fr_16px] md:grid-cols-[2fr_1.4fr_1.6fr_1fr_16px] gap-4 items-center py-4 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-left hover:bg-[#141414] transition"
           >
             <div className="flex items-center gap-3 min-w-0">
               <Avatar name={`${u.firstName} ${u.lastName}`} size={36} avatarUrl={u.avatarUrl} />
@@ -494,7 +496,7 @@ function ProjectsTab({ initialStatus }: { initialStatus?: string }) {
               onClick={() =>
                 navigate({ to: "/admin/projects/$projectId", params: { projectId: String(p.id) } })
               }
-              className="w-full grid grid-cols-[1fr_16px] md:grid-cols-[2fr_1.3fr_0.6fr_1.4fr_1.2fr_16px] gap-4 items-center py-4 border-b border-[#2A2A2A] text-left hover:bg-[#111111] transition"
+              className="w-full grid grid-cols-[1fr_16px] md:grid-cols-[2fr_1.3fr_0.6fr_1.4fr_1.2fr_16px] gap-4 items-center py-4 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-left hover:bg-[#141414] transition"
             >
               <div className="min-w-0">
                 <div className="text-white text-[14px] font-[Proza_Libre] truncate">{p.title}</div>
