@@ -4,6 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { Tag } from "@/components/Tag";
 import { StatusDot } from "@/components/admin/StatusDot";
 import { BlockUserModal } from "@/components/admin/BlockUserModal";
+import { ShowAllList } from "@/components/ShowAllList";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/Toast";
 import { fetchAdminUserDetail, setUserBlocked, type OrbytAdminUserDetail } from "@/lib/data";
@@ -112,46 +113,58 @@ function AdminUserDetailPage() {
 
       <div className="grid lg:grid-cols-[1fr_320px] gap-10">
         <div>
-          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">Projects</h2>
+          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">
+            Projects {user.projects.length}
+          </h2>
           {user.projects.length === 0 ? (
             <p className="text-[#8f8f8f] text-[14px] font-[Proza_Libre] mb-8">No projects yet.</p>
           ) : (
-            <div className="flex flex-col mb-8">
-              {user.projects.map((p) => (
-                <Link
-                  key={p.id}
-                  to="/admin/projects/$projectId"
-                  params={{ projectId: String(p.id) }}
-                  className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] hover:bg-[#141414] transition"
-                >
-                  <div>
-                    <div className="text-white text-[14px] font-[Proza_Libre]">{p.title}</div>
-                    <div className="text-[#8f8f8f] text-[12px] font-[Proza_Libre] capitalize">
-                      {p.role}
+            <div className="mb-8">
+              <ShowAllList
+                items={user.projects}
+                visibleCount={5}
+                getKey={(p) => p.id}
+                listClassName="flex flex-col"
+                renderItem={(p) => (
+                  <Link
+                    to="/admin/projects/$projectId"
+                    params={{ projectId: String(p.id) }}
+                    className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] hover:bg-[#141414] transition"
+                  >
+                    <div>
+                      <div className="text-white text-[14px] font-[Proza_Libre]">{p.title}</div>
+                      <div className="text-[#8f8f8f] text-[12px] font-[Proza_Libre] capitalize">
+                        {p.role}
+                      </div>
                     </div>
-                  </div>
-                  <StatusDot status={p.status} />
-                </Link>
-              ))}
+                    <StatusDot status={p.status} />
+                  </Link>
+                )}
+              />
             </div>
           )}
 
-          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">Connections</h2>
+          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">
+            Connections {user.connections.length}
+          </h2>
           {user.connections.length === 0 ? (
             <p className="text-[#8f8f8f] text-[14px] font-[Proza_Libre] mb-8">
               No connections yet.
             </p>
           ) : (
-            <div className="flex flex-col mb-8">
-              {user.connections.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
-                >
-                  <span className="text-white">{c.name}</span>
-                  <span className="text-[#8f8f8f] capitalize">{c.status}</span>
-                </div>
-              ))}
+            <div className="mb-8">
+              <ShowAllList
+                items={user.connections}
+                visibleCount={5}
+                getKey={(c) => c.id}
+                listClassName="flex flex-col"
+                renderItem={(c) => (
+                  <div className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition">
+                    <span className="text-white">{c.name}</span>
+                    <span className="text-[#8f8f8f] capitalize">{c.status}</span>
+                  </div>
+                )}
+              />
             </div>
           )}
 
@@ -191,13 +204,19 @@ function AdminUserDetailPage() {
             )}
           </div>
 
-          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">Activity</h2>
+          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">
+            Activity {user.activity.length}
+          </h2>
           {user.activity.length === 0 ? (
             <p className="text-[#8f8f8f] text-[13px] font-[Proza_Libre]">No activity yet.</p>
           ) : (
-            <div className="flex flex-col gap-4">
-              {user.activity.map((a) => (
-                <div key={a.id} className="flex gap-2.5 text-[13px] font-[Proza_Libre]">
+            <ShowAllList
+              items={user.activity}
+              visibleCount={8}
+              getKey={(a) => a.id}
+              listClassName="flex flex-col gap-4"
+              renderItem={(a) => (
+                <div className="flex gap-2.5 text-[13px] font-[Proza_Libre]">
                   <span
                     className="w-1.5 h-1.5 rounded-full bg-[#2A2A2A] flex-shrink-0 mt-1.5"
                     aria-hidden="true"
@@ -207,8 +226,8 @@ function AdminUserDetailPage() {
                     <div className="text-[#8f8f8f] mt-0.5">{relativeTime(a.createdAt)}</div>
                   </div>
                 </div>
-              ))}
-            </div>
+              )}
+            />
           )}
         </div>
       </div>

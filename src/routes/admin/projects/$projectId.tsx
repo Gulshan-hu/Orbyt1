@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { STATUS_META } from "@/components/admin/StatusDot";
 import { DeleteProjectModal } from "@/components/admin/DeleteProjectModal";
 import { Tag } from "@/components/Tag";
+import { ShowAllList } from "@/components/ShowAllList";
 import { useToast } from "@/components/Toast";
 import {
   deleteProject,
@@ -28,7 +29,6 @@ function AdminProjectDetailPage() {
   const { show } = useToast();
   const [project, setProject] = useState<OrbytAdminProjectDetail | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [showAllActivity, setShowAllActivity] = useState(false);
 
   const load = () => {
     void fetchAdminProjectDetail(Number(projectId)).then(setProject);
@@ -171,7 +171,9 @@ function AdminProjectDetailPage() {
 
           <div className="border-t border-[#2A2A2A] my-6" />
 
-          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">Team</h2>
+          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">
+            Team {project.team.length}
+          </h2>
           {project.team.length === 0 ? (
             <p className="text-[#8f8f8f] text-[14px] font-[Proza_Libre]">No members yet.</p>
           ) : (
@@ -181,18 +183,20 @@ function AdminProjectDetailPage() {
                 <span>Role</span>
                 <span>Tasks done</span>
               </div>
-              {project.team.map((m) => (
-                <div
-                  key={m.id}
-                  className="grid grid-cols-[1fr_auto_auto] gap-4 items-center py-3 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
-                >
-                  <span className="text-white">{m.name}</span>
-                  <span className="text-[#8f8f8f] capitalize">{m.role}</span>
-                  <span className="text-[#8f8f8f] tabular-nums">
-                    {m.tasksDone} of {m.tasksTotal}
-                  </span>
-                </div>
-              ))}
+              <ShowAllList
+                items={project.team}
+                visibleCount={5}
+                getKey={(m) => m.id}
+                renderItem={(m) => (
+                  <div className="grid grid-cols-[1fr_auto_auto] gap-4 items-center py-3 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition">
+                    <span className="text-white">{m.name}</span>
+                    <span className="text-[#8f8f8f] capitalize">{m.role}</span>
+                    <span className="text-[#8f8f8f] tabular-nums">
+                      {m.tasksDone} of {m.tasksTotal}
+                    </span>
+                  </div>
+                )}
+              />
             </div>
           )}
 
@@ -247,35 +251,30 @@ function AdminProjectDetailPage() {
             )}
           </div>
 
-          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">Activity</h2>
+          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">
+            Activity {project.activity.length}
+          </h2>
           {project.activity.length === 0 ? (
             <p className="text-[#8f8f8f] text-[13px] font-[Proza_Libre]">No activity yet.</p>
           ) : (
-            <>
-              <div className="flex flex-col gap-4">
-                {(showAllActivity ? project.activity : project.activity.slice(0, 8)).map((a) => (
-                  <div key={a.id} className="flex gap-2.5 text-[13px] font-[Proza_Libre]">
-                    <span
-                      className="w-1.5 h-1.5 rounded-full bg-[#2A2A2A] flex-shrink-0 mt-1.5"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <div className="text-white">{a.description}</div>
-                      <div className="text-[#8f8f8f] mt-0.5">{relativeTime(a.createdAt)}</div>
-                    </div>
+            <ShowAllList
+              items={project.activity}
+              visibleCount={8}
+              getKey={(a) => a.id}
+              listClassName="flex flex-col gap-4"
+              renderItem={(a) => (
+                <div className="flex gap-2.5 text-[13px] font-[Proza_Libre]">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-[#2A2A2A] flex-shrink-0 mt-1.5"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <div className="text-white">{a.description}</div>
+                    <div className="text-[#8f8f8f] mt-0.5">{relativeTime(a.createdAt)}</div>
                   </div>
-                ))}
-              </div>
-              {!showAllActivity && project.activity.length > 8 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllActivity(true)}
-                  className="text-[#8f8f8f] text-[13px] font-[Proza_Libre] hover:text-white transition mt-4"
-                >
-                  View all
-                </button>
+                </div>
               )}
-            </>
+            />
           )}
         </div>
       </div>
