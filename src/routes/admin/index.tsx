@@ -5,6 +5,7 @@ import { Input } from "@/components/Input";
 import { Tag } from "@/components/Tag";
 import { StatusDot } from "@/components/admin/StatusDot";
 import { Pagination } from "@/components/admin/Pagination";
+import { ChevronRight } from "@/components/admin/ChevronRight";
 import {
   fetchAdminOverview,
   fetchAdminUsers,
@@ -32,25 +33,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "users", label: "Users" },
   { key: "projects", label: "Projects" },
 ];
-
-function ChevronRight() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="flex-shrink-0"
-      aria-hidden="true"
-    >
-      <path d="M9 18l6-6-6-6" />
-    </svg>
-  );
-}
 
 function AdminIndexPage() {
   const navigate = useNavigate();
@@ -187,7 +169,7 @@ function OverviewTab({ onNavigateProjects }: { onNavigateProjects: (status?: str
             {data.recentActivity.map((a) => (
               <div
                 key={a.id}
-                className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
+                className="flex items-center justify-between gap-3 py-3.5 border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre]"
               >
                 <span className="text-[#8f8f8f] min-w-0 truncate">
                   <span className="text-white font-bold">{a.actorName}</span> {a.rest}

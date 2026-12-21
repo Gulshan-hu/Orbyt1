@@ -5,6 +5,7 @@ import { Tag } from "@/components/Tag";
 import { StatusDot } from "@/components/admin/StatusDot";
 import { BlockUserModal } from "@/components/admin/BlockUserModal";
 import { ShowAllList } from "@/components/ShowAllList";
+import { ChevronRight } from "@/components/admin/ChevronRight";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/Toast";
 import { fetchAdminUserDetail, setUserBlocked, type OrbytAdminUserDetail } from "@/lib/data";
@@ -137,7 +138,10 @@ function AdminUserDetailPage() {
                         {p.role}
                       </div>
                     </div>
-                    <StatusDot status={p.status} />
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <StatusDot status={p.status} />
+                      <ChevronRight />
+                    </div>
                   </Link>
                 )}
               />
@@ -159,10 +163,17 @@ function AdminUserDetailPage() {
                 getKey={(c) => c.id}
                 listClassName="flex flex-col"
                 renderItem={(c) => (
-                  <div className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition">
+                  <Link
+                    to="/admin/users/$userId"
+                    params={{ userId: String(c.userId) }}
+                    className="flex items-center justify-between gap-3 py-3.5 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
+                  >
                     <span className="text-white">{c.name}</span>
-                    <span className="text-[#8f8f8f] capitalize">{c.status}</span>
-                  </div>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <span className="text-[#8f8f8f] capitalize">{c.status}</span>
+                      <ChevronRight />
+                    </div>
+                  </Link>
                 )}
               />
             </div>

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { STATUS_META } from "@/components/admin/StatusDot";
 import { DeleteProjectModal } from "@/components/admin/DeleteProjectModal";
+import { ChevronRight } from "@/components/admin/ChevronRight";
 import { Tag } from "@/components/Tag";
 import { ShowAllList } from "@/components/ShowAllList";
 import { useToast } from "@/components/Toast";
@@ -137,9 +138,9 @@ function AdminProjectDetailPage() {
             </a>
           )}
 
-          <div className="border-t border-[#2A2A2A] my-6" />
-
-          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">Tasks</h2>
+          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3 mt-[34px]">
+            Tasks
+          </h2>
           {totalTasks === 0 ? (
             <p className="text-[#8f8f8f] text-[14px] font-[Proza_Libre]">No tasks yet.</p>
           ) : (
@@ -169,40 +170,42 @@ function AdminProjectDetailPage() {
             </>
           )}
 
-          <div className="border-t border-[#2A2A2A] my-6" />
-
-          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3">
+          <h2 className="text-white text-[16px] font-bold font-[Proza_Libre] mb-3 mt-[34px]">
             Team {project.team.length}
           </h2>
           {project.team.length === 0 ? (
             <p className="text-[#8f8f8f] text-[14px] font-[Proza_Libre]">No members yet.</p>
           ) : (
             <div>
-              <div className="grid grid-cols-[1fr_auto_auto] gap-4 text-[#8f8f8f] text-[12px] font-[Proza_Libre] pb-2 border-b border-[#2A2A2A]">
+              <div className="grid grid-cols-[1fr_auto_auto_16px] gap-4 text-[#8f8f8f] text-[12px] font-[Proza_Libre] pb-2 border-b border-[#2A2A2A]">
                 <span>Member</span>
                 <span>Role</span>
                 <span>Tasks done</span>
+                <span />
               </div>
               <ShowAllList
                 items={project.team}
                 visibleCount={5}
                 getKey={(m) => m.id}
                 renderItem={(m) => (
-                  <div className="grid grid-cols-[1fr_auto_auto] gap-4 items-center py-3 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition">
+                  <Link
+                    to="/admin/users/$userId"
+                    params={{ userId: String(m.id) }}
+                    className="grid grid-cols-[1fr_auto_auto_16px] gap-4 items-center py-3 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
+                  >
                     <span className="text-white">{m.name}</span>
                     <span className="text-[#8f8f8f] capitalize">{m.role}</span>
                     <span className="text-[#8f8f8f] tabular-nums">
                       {m.tasksDone} of {m.tasksTotal}
                     </span>
-                  </div>
+                    <ChevronRight />
+                  </Link>
                 )}
               />
             </div>
           )}
 
-          <div className="border-t border-[#2A2A2A] my-6" />
-
-          <div className="border border-[#3A1A1A] rounded-[16px] p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="border border-[#3A1A1A] rounded-[16px] p-5 mt-[34px] flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="text-white text-[15px] font-bold font-[Proza_Libre]">
                 Delete this project
