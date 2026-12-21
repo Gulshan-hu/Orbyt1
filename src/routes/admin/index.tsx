@@ -4,6 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { Input } from "@/components/Input";
 import { Tag } from "@/components/Tag";
 import { StatusDot } from "@/components/admin/StatusDot";
+import { Pagination } from "@/components/admin/Pagination";
 import {
   fetchAdminOverview,
   fetchAdminUsers,
@@ -15,6 +16,8 @@ import {
 import { relativeTime, formatDate, daysSince } from "@/lib/constants";
 
 type Tab = "overview" | "users" | "projects";
+
+const PAGE_SIZE = 10;
 
 export const Route = createFileRoute("/admin/")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -266,6 +269,7 @@ function UsersTab() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"All" | "Admins" | "Blocked">("All");
   const [sortDesc, setSortDesc] = useState(true);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     void fetchAdminUsers().then(setUsers);
@@ -298,6 +302,12 @@ function UsersTab() {
       sortDesc ? (a.createdAt > b.createdAt ? -1 : 1) : a.createdAt > b.createdAt ? 1 : -1,
     );
   }, [users, filter, search, sortDesc]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, search, sortDesc]);
+
+  const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   if (!users) return <div className="text-[#8f8f8f] font-[Proza_Libre]">Loading...</div>;
 
@@ -336,7 +346,7 @@ function UsersTab() {
       {filtered.length === 0 ? (
         <p className="text-[#8f8f8f] font-[Proza_Libre] py-8">No users match your search.</p>
       ) : (
-        filtered.map((u) => (
+        pageItems.map((u) => (
           <button
             key={u.id}
             type="button"
@@ -382,6 +392,7 @@ function UsersTab() {
           </button>
         ))
       )}
+      <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
     </div>
   );
 }
@@ -401,6 +412,7 @@ function ProjectsTab({ initialStatus }: { initialStatus?: string }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ProjectFilter>("All");
   const [sortDesc, setSortDesc] = useState(true);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     void fetchAdminProjects().then(setProjects);
@@ -448,6 +460,12 @@ function ProjectsTab({ initialStatus }: { initialStatus?: string }) {
     );
   }, [projects, filter, search, sortDesc]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [filter, search, sortDesc]);
+
+  const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   if (!projects) return <div className="text-[#8f8f8f] font-[Proza_Libre]">Loading...</div>;
 
   return (
@@ -486,7 +504,7 @@ function ProjectsTab({ initialStatus }: { initialStatus?: string }) {
       {filtered.length === 0 ? (
         <p className="text-[#8f8f8f] font-[Proza_Libre] py-8">No projects match your search.</p>
       ) : (
-        filtered.map((p) => {
+        pageItems.map((p) => {
           const inactiveDays = daysSince(p.lastActivityAt);
           const isInactive = p.status === "in_progress" && inactiveDays >= 14;
           return (
@@ -537,6 +555,7 @@ function ProjectsTab({ initialStatus }: { initialStatus?: string }) {
           );
         })
       )}
+      <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
     </div>
   );
 }
