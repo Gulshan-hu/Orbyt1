@@ -27,6 +27,8 @@ function ShowcaseCard({
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  const visibleSkills = skills.slice(0, 4);
+  const extraSkillCount = skills.length - visibleSkills.length;
 
   const [showReviews, setShowReviews] = useState(false);
   const [reviews, setReviews] = useState<OrbytProjectReview[] | null>(null);
@@ -39,19 +41,24 @@ function ShowcaseCard({
   };
 
   return (
-    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition flex flex-col">
+    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 min-h-[340px] hover:border-[#E2E2E2] transition flex flex-col">
       <h3 className="text-white text-[17px]">{project.title}</h3>
-      <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6] line-clamp-3">
+      <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6] line-clamp-2">
         {project.description}
       </p>
-      <div className="flex flex-wrap gap-1.5 mt-4">
-        {skills.map((s) => (
+      <div className="flex flex-nowrap items-center gap-1.5 mt-4 overflow-hidden">
+        {visibleSkills.map((s) => (
           <Tag key={s} small static>
             {s}
           </Tag>
         ))}
+        {extraSkillCount > 0 && (
+          <span className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] flex-shrink-0">
+            +{extraSkillCount}
+          </span>
+        )}
       </div>
-      <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-3">
+      <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-3 line-clamp-2">
         Team: <span className="text-white">{project.teamMembersText || project.captainName}</span>
       </p>
       {project.avgReview != null && (
@@ -86,6 +93,7 @@ function ShowcaseCard({
             <ShowAllList
               items={reviews}
               visibleCount={3}
+              itemLabel="reviews"
               getKey={(r) => r.id}
               listClassName="flex flex-col gap-2"
               renderItem={(r) => (
@@ -132,7 +140,7 @@ function ShowcaseCard({
           {project.link}
         </a>
       )}
-      <div className="mt-4">
+      <div className="mt-auto pt-4">
         <Button full variant="ghost" onClick={onReview}>
           Write a Review
         </Button>
