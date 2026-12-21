@@ -13,30 +13,33 @@ type ProjectStatus = "looking_for_team" | "in_progress" | "done";
 const STATUS_OPTIONS: Array<{
   value: ProjectStatus;
   label: string;
-  description: string;
   color: string;
 }> = [
-  {
-    value: "looking_for_team",
-    label: "Looking for Team",
-    description: "Actively seeking team members",
-    color: "#5aa2ff",
-  },
-  {
-    value: "in_progress",
-    label: "In Progress",
-    description: "Team is complete, working on the project",
-    color: "#f0c24a",
-  },
-  {
-    value: "done",
-    label: "Done",
-    description: "Project completed, ready for showcase",
-    color: "#4bd37b",
-  },
+  { value: "looking_for_team", label: "Looking for Team", color: "#5aa2ff" },
+  { value: "in_progress", label: "In Progress", color: "#f0c24a" },
+  { value: "done", label: "Done", color: "#4bd37b" },
 ];
 
-function ChevronDown() {
+function ChevronDown({ open }: { open: boolean }) {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#8f8f8f"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`flex-shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+      aria-hidden="true"
+    >
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
   return (
     <svg
       width="14"
@@ -50,7 +53,7 @@ function ChevronDown() {
       className="flex-shrink-0"
       aria-hidden="true"
     >
-      <path d="M6 9l6 6 6-6" />
+      <path d="M20 6L9 17l-5-5" />
     </svg>
   );
 }
@@ -83,42 +86,49 @@ function StatusDropdown({
         type="button"
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-2 bg-[#0A0A0A] border border-[#2A2A2A] rounded-[999px] pl-3 pr-2.5 py-1.5 text-[13px] font-[Proza_Libre] text-white hover:border-[#E2E2E2] transition disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center gap-3.5 bg-[#0A0A0A] border border-[#2A2A2A] rounded-[999px] pl-3.5 pr-4 py-1.5 text-[13px] font-[Proza_Libre] text-white hover:border-[#E2E2E2] transition disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <span
-          className="w-2 h-2 rounded-full flex-shrink-0"
-          style={{ background: current.color }}
-          aria-hidden="true"
-        />
-        {current.label}
-        <ChevronDown />
+        <span className="inline-flex items-center gap-2">
+          <span
+            className="w-2 h-2 rounded-full flex-shrink-0"
+            style={{ background: current.color }}
+            aria-hidden="true"
+          />
+          {current.label}
+        </span>
+        <ChevronDown open={open} />
       </button>
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-10 w-[260px] bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-1.5">
-          {STATUS_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                if (option.value !== status) onChange(option.value);
-              }}
-              className={`w-full flex items-center gap-2 text-left px-3 py-2.5 rounded-[12px] text-[13px] font-[Proza_Libre] transition truncate ${
-                option.value === status
-                  ? "bg-[#2A2A2A] text-white"
-                  : "text-[#A1A1A1] hover:bg-[#2A2A2A] hover:text-white"
-              }`}
-            >
-              <span
-                className="w-2 h-2 rounded-full flex-shrink-0"
-                style={{ background: option.color }}
-                aria-hidden="true"
-              />
-              <span className="truncate">
-                {option.label} <span className="text-[#8f8f8f]">· {option.description}</span>
-              </span>
-            </button>
-          ))}
+        <div
+          className="absolute right-0 top-[calc(100%+6px)] z-10 w-[260px] bg-[#141414] border border-[#2A2A2A] rounded-[16px] p-1.5"
+          style={{ boxShadow: "0 18px 40px rgba(0,0,0,.55)" }}
+        >
+          {STATUS_OPTIONS.map((option) => {
+            const selected = option.value === status;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  if (!selected) onChange(option.value);
+                }}
+                className={`w-full h-[42px] flex items-center justify-between gap-2 text-left pl-3.5 pr-3 rounded-[12px] text-[14px] font-[Proza_Libre] transition ${
+                  selected ? "text-white" : "text-[#A1A1A1] hover:bg-[#1d1d1d] hover:text-white"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="w-2 h-2 rounded-full flex-shrink-0"
+                    style={{ background: option.color }}
+                    aria-hidden="true"
+                  />
+                  {option.label}
+                </span>
+                {selected && <CheckIcon />}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

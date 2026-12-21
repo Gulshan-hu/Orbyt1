@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { STATUS_META } from "@/components/admin/StatusDot";
 import { DeleteProjectModal } from "@/components/admin/DeleteProjectModal";
 import { ChevronRight } from "@/components/admin/ChevronRight";
+import { SelectChevron } from "@/components/SelectChevron";
 import { Tag } from "@/components/Tag";
 import { ShowAllList } from "@/components/ShowAllList";
 import { useToast } from "@/components/Toast";
@@ -86,19 +87,22 @@ function AdminProjectDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-4 mb-2">
         <h1 className="text-white text-[26px] font-[Unbounded]">{project.title}</h1>
         <div className="flex items-center gap-3">
-          <select
-            value={project.status}
-            onChange={(e) =>
-              handleStatusChange(e.target.value as OrbytAdminProjectDetail["status"])
-            }
-            className="bg-[#1A1A1A] text-white text-[13px] border border-[#2A2A2A] rounded-[999px] px-4 py-2 font-[Proza_Libre]"
-          >
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_META[s].label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={project.status}
+              onChange={(e) =>
+                handleStatusChange(e.target.value as OrbytAdminProjectDetail["status"])
+              }
+              className="bg-[#1A1A1A] text-white text-[13px] border border-[#2A2A2A] rounded-[999px] pl-4 pr-10 py-2 font-[Proza_Libre] peer"
+            >
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_META[s].label}
+                </option>
+              ))}
+            </select>
+            <SelectChevron className="peer-focus:rotate-180" />
+          </div>
           <Link
             to="/project/$projectId"
             params={{ projectId: String(project.id) }}
