@@ -157,7 +157,7 @@ function ProfilePage() {
 
         {/* RIGHT */}
         <div>
-          <div className="flex gap-7 border-b border-[#2A2A2A]">
+          <div className="flex gap-7">
             {TABS.map((t) => (
               <button
                 key={t}

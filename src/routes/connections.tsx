@@ -72,7 +72,7 @@ function ConnectionsPage() {
         {loading ? "Loading..." : `${connections.length} connections`}
       </p>
 
-      <div className="flex gap-7 border-b border-[#2A2A2A] mb-8">
+      <div className="flex gap-7 mb-8">
         {TABS.map((t) => (
           <button
             key={t}

@@ -272,7 +272,7 @@ export function ProjectDetailModal({
         <div className="pb-6" />
       </div>
 
-      <div className="flex flex-col min-[481px]:flex-row gap-2 p-6 pt-4 border-t border-[#2A2A2A]">
+      <div className="flex flex-col min-[481px]:flex-row gap-2 p-6 pt-4">
         <Button variant="ghost" full onClick={onClose}>
           Close
         </Button>

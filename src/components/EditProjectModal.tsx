@@ -143,7 +143,7 @@ export function EditProjectModal({
         <div className="pb-6" />
       </div>
 
-      <div className="flex gap-2 p-6 pt-4 border-t border-[#2A2A2A]">
+      <div className="flex gap-2 p-6 pt-4">
         <Button variant="ghost" full onClick={onClose}>
           Cancel
         </Button>
