@@ -5,6 +5,7 @@ import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { Tag } from "@/components/Tag";
 import { ProjectReviewModal } from "@/components/ProjectReviewModal";
+import { ShowAllList } from "@/components/ShowAllList";
 import {
   fetchCompletedProjects,
   fetchProjectReviews,
@@ -76,40 +77,48 @@ function ShowcaseCard({
         </button>
       )}
       {showReviews && (
-        <div className="mt-2 flex flex-col gap-2">
+        <div className="mt-2">
           {reviews === null ? (
             <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">Loading reviews...</p>
           ) : reviews.length === 0 ? (
             <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">No reviews yet.</p>
           ) : (
-            reviews.map((r) => (
-              <div key={r.id} className="border border-[#2A2A2A] rounded-[16px] p-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-white text-[12px] font-[Proza_Libre]">
-                    {r.reviewerName}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[#A1A1A1] text-[12px] font-[Proza_Libre]">
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
-                    </svg>
-                    {r.stars}
-                  </span>
+            <ShowAllList
+              items={reviews}
+              visibleCount={3}
+              getKey={(r) => r.id}
+              listClassName="flex flex-col gap-2"
+              renderItem={(r) => (
+                <div className="border border-[#2A2A2A] rounded-[16px] p-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white text-[12px] font-[Proza_Libre]">
+                      {r.reviewerName}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#A1A1A1] text-[12px] font-[Proza_Libre]">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+                      </svg>
+                      {r.stars}
+                    </span>
+                  </div>
+                  {r.comment && (
+                    <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1">
+                      {r.comment}
+                    </p>
+                  )}
                 </div>
-                {r.comment && (
-                  <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1">{r.comment}</p>
-                )}
-              </div>
-            ))
+              )}
+            />
           )}
         </div>
       )}
