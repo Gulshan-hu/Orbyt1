@@ -1,7 +1,7 @@
 import { forwardRef, ButtonHTMLAttributes } from "react";
 import buttonPattern from "@/assets/button-pattern.png";
 
-type Variant = "primary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger";
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   full?: boolean;
@@ -17,9 +17,11 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
   const v =
     variant === "primary"
       ? "text-black hover:brightness-90 font-bold"
-      : variant === "ghost"
-        ? "bg-transparent text-white border border-[#2A2A2A] hover:border-[#E2E2E2]"
-        : "bg-transparent text-[#FF6B6B] border border-[#3A1A1A] hover:bg-[#1A0A0A]";
+      : variant === "secondary"
+        ? "bg-[#2A2A2A] text-white hover:bg-[#333333]"
+        : variant === "ghost"
+          ? "bg-transparent text-white border border-[#2A2A2A] hover:border-[#E2E2E2]"
+          : "bg-transparent text-[#FF6B6B] border border-[#3A1A1A] hover:bg-[#1A0A0A]";
 
   const Comp = as as React.ElementType;
 
