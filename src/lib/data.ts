@@ -1443,7 +1443,7 @@ export async function fetchAdminUserDetail(userId: number): Promise<OrbytAdminUs
   const myRatings = ratings.filter((r) => r.rated_user_id === userId);
   const averageRating =
     myRatings.length > 0
-      ? Number((myRatings.reduce((s, r) => s + r.overall_stars, 0) / myRatings.length).toFixed(2))
+      ? myRatings.reduce((s, r) => s + r.overall_stars, 0) / myRatings.length
       : null;
 
   const myConnections = connections.filter(

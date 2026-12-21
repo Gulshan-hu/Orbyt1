@@ -11,6 +11,29 @@ import { formatDate, relativeTime } from "@/lib/constants";
 
 export const Route = createFileRoute("/admin/users/$userId")({ component: AdminUserDetailPage });
 
+function HeaderSep() {
+  return <span className="w-px h-3 bg-[#2A2A2A]" aria-hidden="true" />;
+}
+
+function StarIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="flex-shrink-0"
+      aria-hidden="true"
+    >
+      <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z" />
+    </svg>
+  );
+}
+
 function AdminUserDetailPage() {
   const { userId } = Route.useParams();
   const { userId: currentUserId } = useAuth();
@@ -67,19 +90,22 @@ function AdminUserDetailPage() {
         <h1 className="text-white text-[26px] font-[Unbounded]">{fullName}</h1>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#8f8f8f] text-[13px] font-[Proza_Libre] mb-10">
+      <div className="flex flex-wrap items-center gap-3 text-[#8f8f8f] text-[13px] font-[Proza_Libre] mb-10">
         <span>{user.email}</span>
-        <span>|</span>
+        <HeaderSep />
         <span>
           {user.university || "-"}
           {user.major ? `, ${user.major}` : ""}
         </span>
-        <span>|</span>
+        <HeaderSep />
         <span>Joined {formatDate(user.createdAt)}</span>
         {user.averageRating != null && (
           <>
-            <span>|</span>
-            <span>Rating {user.averageRating}</span>
+            <HeaderSep />
+            <span className="inline-flex items-center gap-1.5">
+              <StarIcon />
+              {user.averageRating.toFixed(1)} / 5
+            </span>
           </>
         )}
       </div>
