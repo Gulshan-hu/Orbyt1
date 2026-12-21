@@ -1125,17 +1125,17 @@ function describeTaskActivity(a: AdminTaskActivityRow, nameById: Map<number, str
   const actorName = a.actor_id != null ? (nameById.get(a.actor_id) ?? "Someone") : "Someone";
   switch (a.action) {
     case "created":
-      return `${actorName} created "${a.task_title}"`;
+      return `${actorName} created “${a.task_title}”`;
     case "status_changed":
-      return `${actorName} moved "${a.task_title}" to ${TASK_STATUS_LABEL[a.to_value ?? ""] ?? a.to_value}`;
+      return `${actorName} moved “${a.task_title}” to ${TASK_STATUS_LABEL[a.to_value ?? ""] ?? a.to_value}`;
     case "assigned":
       return a.to_value
-        ? `${actorName} assigned "${a.task_title}" to ${a.to_value}`
-        : `${actorName} unassigned "${a.task_title}"`;
+        ? `${actorName} assigned “${a.task_title}” to ${a.to_value}`
+        : `${actorName} unassigned “${a.task_title}”`;
     case "deleted":
-      return `${actorName} deleted "${a.task_title}"`;
+      return `${actorName} deleted “${a.task_title}”`;
     default:
-      return `${actorName} updated "${a.task_title}"`;
+      return `${actorName} updated “${a.task_title}”`;
   }
 }
 
