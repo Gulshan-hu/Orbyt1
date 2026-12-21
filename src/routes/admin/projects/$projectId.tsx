@@ -93,7 +93,7 @@ function AdminProjectDetailPage() {
               onChange={(e) =>
                 handleStatusChange(e.target.value as OrbytAdminProjectDetail["status"])
               }
-              className="bg-[#1A1A1A] text-white text-[13px] border border-[#2A2A2A] rounded-[999px] pl-4 pr-10 py-2 font-[Proza_Libre] peer"
+              className="bg-[#1A1A1A] text-white text-[13px] border border-[#2A2A2A] rounded-[999px] pl-5 pr-10 py-2 font-[Proza_Libre] peer"
             >
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s}>

@@ -86,7 +86,7 @@ function StatusDropdown({
         type="button"
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-3.5 bg-[#0A0A0A] border border-[#2A2A2A] rounded-[999px] pl-3.5 pr-4 py-1.5 text-[13px] font-[Proza_Libre] text-white hover:border-[#E2E2E2] transition disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center gap-3.5 bg-[#0A0A0A] border border-[#2A2A2A] rounded-[999px] pl-5 pr-4 py-1.5 text-[13px] font-[Proza_Libre] text-white hover:border-[#E2E2E2] transition disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <span className="inline-flex items-center gap-2">
           <span

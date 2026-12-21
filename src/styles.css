@@ -104,12 +104,13 @@ html {
   select option::checkmark {
     display: none;
   }
+  select option:checked {
+    background: #1a1a1a;
+    color: #ffffff;
+  }
   select option:hover,
   select option:focus-visible {
     background: #1d1d1d;
-  }
-  select option:checked {
-    color: #ffffff;
   }
   select option:checked::after {
     content: "";

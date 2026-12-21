@@ -28,7 +28,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
       <div className="relative">
         <select
           ref={ref}
-          className={`${baseCls} rounded-[999px] pr-10 peer ${className}`}
+          className={`${baseCls} rounded-[999px] pl-5 pr-10 peer ${className}`}
           {...rest}
         >
           {children}
