@@ -20,6 +20,7 @@ import { Route as ConnectionsRouteImport } from './routes/connections'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as ProjectsProjectIdRouteImport } from './routes/projects/$projectId'
 import { Route as ProjectProjectIdRouteImport } from './routes/project/$projectId'
 import { Route as ProfileMeRouteImport } from './routes/profile/me'
 import { Route as ProfileUserIdRouteImport } from './routes/profile/$userId'
@@ -81,6 +82,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
+  id: '/projects/$projectId',
+  path: '/projects/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectProjectIdRoute = ProjectProjectIdRouteImport.update({
   id: '/project/$projectId',
   path: '/project/$projectId',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/profile/$userId': typeof ProfileUserIdRoute
   '/profile/me': typeof ProfileMeRoute
   '/project/$projectId': typeof ProjectProjectIdRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/projects/$projectId': typeof AdminProjectsProjectIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/profile/$userId': typeof ProfileUserIdRoute
   '/profile/me': typeof ProfileMeRoute
   '/project/$projectId': typeof ProjectProjectIdRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/admin': typeof AdminIndexRoute
   '/admin/projects/$projectId': typeof AdminProjectsProjectIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/profile/$userId': typeof ProfileUserIdRoute
   '/profile/me': typeof ProfileMeRoute
   '/project/$projectId': typeof ProjectProjectIdRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/admin/': typeof AdminIndexRoute
   '/admin/projects/$projectId': typeof AdminProjectsProjectIdRoute
   '/admin/users/$userId': typeof AdminUsersUserIdRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/profile/$userId'
     | '/profile/me'
     | '/project/$projectId'
+    | '/projects/$projectId'
     | '/admin/'
     | '/admin/projects/$projectId'
     | '/admin/users/$userId'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/profile/$userId'
     | '/profile/me'
     | '/project/$projectId'
+    | '/projects/$projectId'
     | '/admin'
     | '/admin/projects/$projectId'
     | '/admin/users/$userId'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/profile/$userId'
     | '/profile/me'
     | '/project/$projectId'
+    | '/projects/$projectId'
     | '/admin/'
     | '/admin/projects/$projectId'
     | '/admin/users/$userId'
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   ProfileUserIdRoute: typeof ProfileUserIdRoute
   ProfileMeRoute: typeof ProfileMeRoute
   ProjectProjectIdRoute: typeof ProjectProjectIdRoute
+  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/projects/$projectId': {
+      id: '/projects/$projectId'
+      path: '/projects/$projectId'
+      fullPath: '/projects/$projectId'
+      preLoaderRoute: typeof ProjectsProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/project/$projectId': {
       id: '/project/$projectId'
       path: '/project/$projectId'
@@ -378,6 +398,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileUserIdRoute: ProfileUserIdRoute,
   ProfileMeRoute: ProfileMeRoute,
   ProjectProjectIdRoute: ProjectProjectIdRoute,
+  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
