@@ -125,16 +125,14 @@ function ProfilePage() {
             <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre]">{user.university}</p>
             <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre]">{user.major}</p>
           </div>
-          <div className="border-t border-[#2A2A2A] my-5" />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-center gap-2 mt-6">
             {user.skills.map((s) => (
               <Tag key={s} small static>
                 {s}
               </Tag>
             ))}
           </div>
-          <div className="border-t border-[#2A2A2A] my-5" />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 mt-6">
             {[
               [user.projectCount, "Projects"],
               [user.connectionCount, "Connections"],
@@ -145,14 +143,15 @@ function ProfilePage() {
               </div>
             ))}
           </div>
-          <div className="border-t border-[#2A2A2A] my-5" />
-          {isOwn ? (
-            <Button variant="ghost" full onClick={() => setEditProfileOpen(true)}>
-              Edit Profile
-            </Button>
-          ) : (
-            <Button full>Connect</Button>
-          )}
+          <div className="mt-6">
+            {isOwn ? (
+              <Button variant="ghost" full onClick={() => setEditProfileOpen(true)}>
+                Edit Profile
+              </Button>
+            ) : (
+              <Button full>Connect</Button>
+            )}
+          </div>
         </div>
 
         {/* RIGHT */}
