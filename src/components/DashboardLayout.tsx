@@ -9,31 +9,42 @@ import { supabase } from "@/integrations/supabase/client";
 const NAV: {
   to: "/dashboard" | "/profile/me" | "/connections" | "/admin";
   label: string;
-  icon: string;
+  icon: React.ReactNode;
   adminOnly?: boolean;
 }[] = [
-  { to: "/dashboard", label: "Discover", icon: "M12 2l9 7-9 13L3 9z" },
+  {
+    to: "/dashboard",
+    label: "Discover",
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M14.5 9.5L12.6 12.6 9.5 14.5l1.9-3.1 3.1-1.9z" />
+      </>
+    ),
+  },
   {
     to: "/profile/me",
     label: "My Profile",
-    icon: "M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0",
+    icon: <path d="M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0" />,
   },
   {
     to: "/connections",
     label: "Connections",
-    icon: "M8 11a4 4 0 100-8 4 4 0 000 8zm8 0a4 4 0 100-8 4 4 0 000 8zM2 21a6 6 0 0112 0M14 21a6 6 0 0110-4",
+    icon: (
+      <path d="M8 11a4 4 0 100-8 4 4 0 000 8zm8 0a4 4 0 100-8 4 4 0 000 8zM2 21a6 6 0 0112 0M14 21a6 6 0 0110-4" />
+    ),
   },
   {
     to: "/admin",
     label: "Admin",
-    icon: "M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z",
+    icon: <path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z" />,
     adminOnly: true,
   },
 ];
 
-const LOGOUT_ICON = "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9";
+const LOGOUT_ICON = <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />;
 
-function NavIcon({ path }: { path: string }) {
+function NavIcon({ children }: { children: React.ReactNode }) {
   return (
     <svg
       width="20"
@@ -41,13 +52,13 @@ function NavIcon({ path }: { path: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
       className="flex-shrink-0"
       aria-hidden="true"
     >
-      <path d={path} />
+      {children}
     </svg>
   );
 }
@@ -83,7 +94,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   };
 
   function renderNavItem(n: (typeof NAV)[number], isCollapsed: boolean) {
-    const active = path === n.to || (n.to === "/profile/me" && path.startsWith("/profile/"));
+    const active =
+      n.to === "/admin"
+        ? path.startsWith("/admin")
+        : path === n.to || (n.to === "/profile/me" && path.startsWith("/profile/"));
     return (
       <Link
         key={n.to}
@@ -92,11 +106,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         aria-label={n.label}
         className={`group relative flex items-center font-[Proza_Libre] transition ${
           isCollapsed
-            ? `w-12 h-12 justify-center rounded-[16px] ${active ? "bg-[#1A1A1A] text-white" : "text-[#A1A1A1] hover:bg-[#1A1A1A] hover:text-white"}`
-            : `gap-2.5 px-3.5 py-2.5 rounded-[16px] text-[14px] ${active ? "bg-[#1A1A1A] text-white" : "text-[#A1A1A1] hover:bg-[#1A1A1A] hover:text-white"}`
+            ? `w-12 h-12 justify-center rounded-[16px] ${active ? "bg-[#141414] text-white" : "text-[#A1A1A1] hover:bg-[#141414] hover:text-white"}`
+            : `gap-3 px-3.5 py-[11px] rounded-[16px] text-[14px] ${active ? "bg-[#141414] text-white" : "text-[#A1A1A1] hover:bg-[#141414] hover:text-white"}`
         }`}
       >
-        <NavIcon path={n.icon} />
+        <NavIcon>{n.icon}</NavIcon>
         {isCollapsed ? <Tooltip label={n.label} /> : <span>{n.label}</span>}
       </Link>
     );
@@ -122,11 +136,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           aria-label="Log Out"
           className={`group relative flex items-center text-[#A1A1A1] hover:text-white font-[Proza_Libre] transition ${
             isCollapsed
-              ? "w-12 h-12 justify-center rounded-[16px] hover:bg-[#1A1A1A] mx-auto mb-4"
-              : "gap-2.5 mx-3 mb-4 px-3.5 py-2.5 rounded-[16px] text-[14px] hover:bg-[#1A1A1A]"
+              ? "w-12 h-12 justify-center rounded-[16px] hover:bg-[#141414] mx-auto mb-4"
+              : "gap-3 mx-3 mb-4 px-3.5 py-[11px] rounded-[16px] text-[14px] hover:bg-[#141414]"
           }`}
         >
-          <NavIcon path={LOGOUT_ICON} />
+          <NavIcon>{LOGOUT_ICON}</NavIcon>
           {isCollapsed ? <Tooltip label="Log Out" /> : <span>Log Out</span>}
         </button>
       </>
