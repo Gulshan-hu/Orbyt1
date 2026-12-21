@@ -28,6 +28,7 @@ function AdminProjectDetailPage() {
   const { show } = useToast();
   const [project, setProject] = useState<OrbytAdminProjectDetail | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [showAllActivity, setShowAllActivity] = useState(false);
 
   const load = () => {
     void fetchAdminProjectDetail(Number(projectId)).then(setProject);
@@ -250,20 +251,31 @@ function AdminProjectDetailPage() {
           {project.activity.length === 0 ? (
             <p className="text-[#8f8f8f] text-[13px] font-[Proza_Libre]">No activity yet.</p>
           ) : (
-            <div className="flex flex-col gap-4">
-              {project.activity.map((a) => (
-                <div key={a.id} className="flex gap-2.5 text-[13px] font-[Proza_Libre]">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-[#2A2A2A] flex-shrink-0 mt-1.5"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <div className="text-white">{a.description}</div>
-                    <div className="text-[#8f8f8f] mt-0.5">{relativeTime(a.createdAt)}</div>
+            <>
+              <div className="flex flex-col gap-4">
+                {(showAllActivity ? project.activity : project.activity.slice(0, 8)).map((a) => (
+                  <div key={a.id} className="flex gap-2.5 text-[13px] font-[Proza_Libre]">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-[#2A2A2A] flex-shrink-0 mt-1.5"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <div className="text-white">{a.description}</div>
+                      <div className="text-[#8f8f8f] mt-0.5">{relativeTime(a.createdAt)}</div>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+              {!showAllActivity && project.activity.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllActivity(true)}
+                  className="text-[#8f8f8f] text-[13px] font-[Proza_Libre] hover:text-white transition mt-4"
+                >
+                  View all
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
