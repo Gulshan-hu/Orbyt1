@@ -1048,7 +1048,7 @@ export interface OrbytAdminProjectDetail {
   tasksInProgress: number;
   tasksTodo: number;
   tasksOverdue: number;
-  team: { id: number; name: string; role: string; tasksDone: number; tasksTotal: number }[];
+  team: { id: number; name: string; role: string }[];
   activity: OrbytAdminActivityItem[];
 }
 
@@ -1364,23 +1364,12 @@ export async function fetchAdminProjectDetail(
     .sort((a, b) => (a.created_at > b.created_at ? -1 : 1));
   const lastActivityAt = projectActivity[0]?.created_at ?? project.created_at;
 
-  const tasksDoneByUser = new Map<number, number>();
-  const tasksTotalByUser = new Map<number, number>();
-  for (const t of projectTasks) {
-    if (t.assignee_id == null) continue;
-    tasksTotalByUser.set(t.assignee_id, (tasksTotalByUser.get(t.assignee_id) ?? 0) + 1);
-    if (t.status === "done")
-      tasksDoneByUser.set(t.assignee_id, (tasksDoneByUser.get(t.assignee_id) ?? 0) + 1);
-  }
-
   const team = members
     .filter((m: AdminMemberRow) => m.project_id === projectId)
     .map((m) => ({
       id: m.user_id,
       name: nameById.get(m.user_id) ?? `User #${m.user_id}`,
       role: m.member_role,
-      tasksDone: tasksDoneByUser.get(m.user_id) ?? 0,
-      tasksTotal: tasksTotalByUser.get(m.user_id) ?? 0,
     }));
 
   const activity = projectActivity.slice(0, 20).map((a) => ({

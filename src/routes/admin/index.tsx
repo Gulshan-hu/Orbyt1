@@ -311,7 +311,7 @@ function UsersTab() {
         </div>
       </div>
 
-      <div className="hidden md:grid grid-cols-[2fr_1.4fr_1.6fr_1fr_16px] gap-4 text-[#8f8f8f] text-[12px] font-[Proza_Libre] pb-3 border-b border-[#2A2A2A]">
+      <div className="hidden md:grid grid-cols-[2fr_1.4fr_1.6fr_1fr_24px] gap-4 text-[#8f8f8f] text-[12px] font-[Proza_Libre] pb-3 border-b border-[#2A2A2A]">
         <span>User</span>
         <span>University</span>
         <span>Skills</span>
@@ -335,7 +335,7 @@ function UsersTab() {
             onClick={() =>
               navigate({ to: "/admin/users/$userId", params: { userId: String(u.id) } })
             }
-            className="w-full grid grid-cols-[1fr_16px] md:grid-cols-[2fr_1.4fr_1.6fr_1fr_16px] gap-4 items-center py-4 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-left hover:bg-[#141414] transition"
+            className="w-full grid grid-cols-[1fr_24px] md:grid-cols-[2fr_1.4fr_1.6fr_1fr_24px] gap-4 items-center py-4 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-left hover:bg-[#141414] transition"
           >
             <div className="flex items-center gap-3 min-w-0">
               <Avatar name={`${u.firstName} ${u.lastName}`} size={36} avatarUrl={u.avatarUrl} />
@@ -468,7 +468,7 @@ function ProjectsTab({ initialStatus }: { initialStatus?: string }) {
         </div>
       </div>
 
-      <div className="hidden md:grid grid-cols-[2fr_1.3fr_0.6fr_1.4fr_1.2fr_16px] gap-4 text-[#8f8f8f] text-[12px] font-[Proza_Libre] pb-3 border-b border-[#2A2A2A]">
+      <div className="hidden md:grid grid-cols-[2fr_1.3fr_0.6fr_1.4fr_1.2fr_24px] gap-4 text-[#8f8f8f] text-[12px] font-[Proza_Libre] pb-3 border-b border-[#2A2A2A]">
         <span>Project</span>
         <span>Status</span>
         <span>Team</span>
@@ -496,7 +496,7 @@ function ProjectsTab({ initialStatus }: { initialStatus?: string }) {
               onClick={() =>
                 navigate({ to: "/admin/projects/$projectId", params: { projectId: String(p.id) } })
               }
-              className="w-full grid grid-cols-[1fr_16px] md:grid-cols-[2fr_1.3fr_0.6fr_1.4fr_1.2fr_16px] gap-4 items-center py-4 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-left hover:bg-[#141414] transition"
+              className="w-full grid grid-cols-[1fr_24px] md:grid-cols-[2fr_1.3fr_0.6fr_1.4fr_1.2fr_24px] gap-4 items-center py-4 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-left hover:bg-[#141414] transition"
             >
               <div className="min-w-0">
                 <div className="text-white text-[14px] font-[Proza_Libre] truncate">{p.title}</div>

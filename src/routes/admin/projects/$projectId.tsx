@@ -177,10 +177,9 @@ function AdminProjectDetailPage() {
             <p className="text-[#8f8f8f] text-[14px] font-[Proza_Libre]">No members yet.</p>
           ) : (
             <div>
-              <div className="grid grid-cols-[1fr_auto_auto_16px] gap-4 text-[#8f8f8f] text-[12px] font-[Proza_Libre] pb-2 border-b border-[#2A2A2A]">
+              <div className="grid grid-cols-[1fr_auto_24px] gap-4 text-[#8f8f8f] text-[12px] font-[Proza_Libre] pb-2 border-b border-[#2A2A2A]">
                 <span>Member</span>
                 <span>Role</span>
-                <span>Tasks done</span>
                 <span />
               </div>
               <ShowAllList
@@ -191,13 +190,10 @@ function AdminProjectDetailPage() {
                   <Link
                     to="/admin/users/$userId"
                     params={{ userId: String(m.id) }}
-                    className="grid grid-cols-[1fr_auto_auto_16px] gap-4 items-center py-3 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
+                    className="grid grid-cols-[1fr_auto_24px] gap-4 items-center py-3 -mx-3.5 px-3.5 rounded-[16px] border-b border-[#2A2A2A] text-[14px] font-[Proza_Libre] hover:bg-[#141414] transition"
                   >
                     <span className="text-white">{m.name}</span>
                     <span className="text-[#8f8f8f] capitalize">{m.role}</span>
-                    <span className="text-[#8f8f8f] tabular-nums">
-                      {m.tasksDone} of {m.tasksTotal}
-                    </span>
                     <ChevronRight />
                   </Link>
                 )}
