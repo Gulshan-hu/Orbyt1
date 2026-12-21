@@ -122,7 +122,7 @@ function Dashboard() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-[1200px]">
+      <div className="w-full">
         <div className="mb-8">
           <div className="relative">
             <svg
@@ -221,7 +221,7 @@ function Dashboard() {
               All projects
             </motion.h2>
             {loading ? (
-              <div className="grid lg:grid-cols-2 gap-5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="shimmer rounded-[16px] h-[260px]" />
                 ))}
@@ -234,7 +234,7 @@ function Dashboard() {
                 }}
               />
             ) : (
-              <div className="grid lg:grid-cols-2 gap-5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
                 {filteredProjects.map((p) => {
                   const captain = users.find((u) => u.id === p.captainId);
                   return (
@@ -261,7 +261,7 @@ function Dashboard() {
             >
               All users
             </motion.h2>
-            <div className="grid lg:grid-cols-2 gap-5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
               {filteredUsers.map((u) => (
                 <UserCard key={u.id} user={u} />
               ))}

@@ -169,7 +169,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         )}
 
         <main
-          className={`flex-1 p-6 md:p-8 min-h-[calc(100vh-64px)] transition-[margin-left] duration-[180ms] ease-out motion-reduce:transition-none ${
+          className={`flex-1 min-w-0 p-6 md:p-8 min-h-[calc(100vh-64px)] transition-[margin-left] duration-[180ms] ease-out motion-reduce:transition-none ${
             collapsed ? "md:ml-[76px]" : "md:ml-[270px]"
           }`}
         >
@@ -191,7 +191,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </svg>
             <span className="text-[14px]">Menu</span>
           </button>
-          {children}
+          <div className="w-full max-w-[1500px] mx-auto">{children}</div>
         </main>
       </div>
     </div>
