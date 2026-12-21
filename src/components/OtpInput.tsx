@@ -62,7 +62,7 @@ export function OtpInput({
           onChange={(e) => setDigit(i, e.target.value)}
           onKeyDown={(e) => onKey(i, e)}
           onPaste={onPaste}
-          className="w-12 h-14 text-center bg-black border border-[#2A2A2A] rounded-[12px] text-white text-[22px] font-[Unbounded] focus:border-white focus:outline-none transition-colors"
+          className="w-12 h-14 text-center bg-black border border-[#2A2A2A] rounded-[14px] text-white text-[22px] font-[Unbounded] focus:border-white focus:outline-none transition-colors"
         />
       ))}
     </div>

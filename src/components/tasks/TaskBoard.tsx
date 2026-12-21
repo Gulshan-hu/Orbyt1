@@ -177,7 +177,7 @@ export function TaskBoard({
 
   return (
     <div>
-      <div className="flex items-center gap-6 border-b border-[#2A2A2A]">
+      <div className="flex items-center gap-6">
         {(["Board", "Activity"] as const).map((t) => (
           <button
             key={t}

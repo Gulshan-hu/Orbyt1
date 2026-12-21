@@ -5,6 +5,7 @@ import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { Tag } from "@/components/Tag";
 import { ProjectReviewModal } from "@/components/ProjectReviewModal";
+import { ShowAllList } from "@/components/ShowAllList";
 import {
   fetchCompletedProjects,
   fetchProjectReviews,
@@ -26,6 +27,8 @@ function ShowcaseCard({
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  const visibleSkills = skills.slice(0, 4);
+  const extraSkillCount = skills.length - visibleSkills.length;
 
   const [showReviews, setShowReviews] = useState(false);
   const [reviews, setReviews] = useState<OrbytProjectReview[] | null>(null);
@@ -38,19 +41,24 @@ function ShowcaseCard({
   };
 
   return (
-    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 hover:border-[#E2E2E2] transition flex flex-col">
+    <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6 min-h-[340px] hover:border-[#E2E2E2] transition flex flex-col">
       <h3 className="text-white text-[17px]">{project.title}</h3>
-      <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6] line-clamp-3">
+      <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6] line-clamp-2">
         {project.description}
       </p>
-      <div className="flex flex-wrap gap-1.5 mt-4">
-        {skills.map((s) => (
+      <div className="flex flex-nowrap items-center gap-1.5 mt-4 overflow-hidden">
+        {visibleSkills.map((s) => (
           <Tag key={s} small static>
             {s}
           </Tag>
         ))}
+        {extraSkillCount > 0 && (
+          <span className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] flex-shrink-0">
+            +{extraSkillCount}
+          </span>
+        )}
       </div>
-      <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-3">
+      <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-3 line-clamp-2">
         Team: <span className="text-white">{project.teamMembersText || project.captainName}</span>
       </p>
       {project.avgReview != null && (
@@ -76,40 +84,49 @@ function ShowcaseCard({
         </button>
       )}
       {showReviews && (
-        <div className="mt-2 flex flex-col gap-2">
+        <div className="mt-2">
           {reviews === null ? (
             <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">Loading reviews...</p>
           ) : reviews.length === 0 ? (
             <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre]">No reviews yet.</p>
           ) : (
-            reviews.map((r) => (
-              <div key={r.id} className="border border-[#2A2A2A] rounded-[10px] p-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-white text-[12px] font-[Proza_Libre]">
-                    {r.reviewerName}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[#A1A1A1] text-[12px] font-[Proza_Libre]">
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
-                    </svg>
-                    {r.stars}
-                  </span>
+            <ShowAllList
+              items={reviews}
+              visibleCount={3}
+              itemLabel="reviews"
+              getKey={(r) => r.id}
+              listClassName="flex flex-col gap-2"
+              renderItem={(r) => (
+                <div className="border border-[#2A2A2A] rounded-[16px] p-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white text-[12px] font-[Proza_Libre]">
+                      {r.reviewerName}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#A1A1A1] text-[12px] font-[Proza_Libre]">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z" />
+                      </svg>
+                      {r.stars}
+                    </span>
+                  </div>
+                  {r.comment && (
+                    <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1">
+                      {r.comment}
+                    </p>
+                  )}
                 </div>
-                {r.comment && (
-                  <p className="text-[#A1A1A1] text-[12px] font-[Proza_Libre] mt-1">{r.comment}</p>
-                )}
-              </div>
-            ))
+              )}
+            />
           )}
         </div>
       )}
@@ -189,7 +206,7 @@ function Showcase() {
             </p>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid items-start grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
             {filtered.map((p) => (
               <ShowcaseCard key={p.id} project={p} onReview={() => handleReview(p)} />
             ))}

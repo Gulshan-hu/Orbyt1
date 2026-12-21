@@ -72,7 +72,7 @@ function ConnectionsPage() {
         {loading ? "Loading..." : `${connections.length} connections`}
       </p>
 
-      <div className="flex gap-7 border-b border-[#2A2A2A] mb-8">
+      <div className="flex gap-7 mb-8">
         {TABS.map((t) => (
           <button
             key={t}
@@ -97,7 +97,7 @@ function ConnectionsPage() {
           {loading ? null : connections.length === 0 ? (
             <p className="text-[#A1A1A1] font-[Proza_Libre]">No connections yet.</p>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-5">
               {connections.map((c, index) => {
                 const n = `${c.firstName} ${c.lastName}`;
                 const sharedProject =

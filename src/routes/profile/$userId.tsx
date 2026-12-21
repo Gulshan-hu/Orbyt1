@@ -9,6 +9,7 @@ import { ProjectDetailModal } from "@/components/ProjectDetailModal";
 import { EditProjectModal } from "@/components/EditProjectModal";
 import { CreateProjectModal } from "@/components/CreateProjectModal";
 import { ConnectModal } from "@/components/ConnectModal";
+import { ShowAllList } from "@/components/ShowAllList";
 import {
   fetchUser,
   fetchProjectsForUser,
@@ -114,7 +115,7 @@ function ProfilePage() {
 
   return (
     <DashboardLayout>
-      <div className="grid lg:grid-cols-[320px_1fr] gap-8 max-w-[1100px]">
+      <div className="grid lg:grid-cols-[400px_1fr] gap-8">
         {/* LEFT */}
         <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-7 h-fit lg:sticky lg:top-[88px]">
           <div className="text-center">
@@ -125,46 +126,45 @@ function ProfilePage() {
             <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre]">{user.university}</p>
             <p className="text-[#A1A1A1] text-[14px] font-[Proza_Libre]">{user.major}</p>
           </div>
-          <div className="border-t border-[#2A2A2A] my-5" />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-center gap-2 mt-6">
             {user.skills.map((s) => (
               <Tag key={s} small static>
                 {s}
               </Tag>
             ))}
           </div>
-          <div className="border-t border-[#2A2A2A] my-5" />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 mt-6">
             {[
               [user.projectCount, "Projects"],
               [user.connectionCount, "Connections"],
             ].map(([n, l]) => (
-              <div key={l as string} className="bg-black rounded-[10px] p-3 text-center">
+              <div key={l as string} className="bg-black rounded-[16px] p-3 text-center">
                 <div className="text-white text-[18px] font-[Unbounded]">{n}</div>
                 <div className="text-[#A1A1A1] text-[11px] font-[Proza_Libre] mt-0.5">{l}</div>
               </div>
             ))}
           </div>
-          <div className="border-t border-[#2A2A2A] my-5" />
-          {isOwn ? (
-            <Button variant="ghost" full onClick={() => setEditProfileOpen(true)}>
-              Edit Profile
-            </Button>
-          ) : (
-            <Button full>Connect</Button>
-          )}
+          <div className="mt-6">
+            {isOwn ? (
+              <Button variant="ghost" full onClick={() => setEditProfileOpen(true)}>
+                Edit Profile
+              </Button>
+            ) : (
+              <Button full>Connect</Button>
+            )}
+          </div>
         </div>
 
         {/* RIGHT */}
         <div>
-          <div className="flex gap-7 border-b border-[#2A2A2A]">
+          <div className="flex gap-7">
             {TABS.map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
                 className={`pb-3 text-[15px] font-[Proza_Libre] border-b-2 transition ${tab === t ? "border-white text-white" : "border-transparent text-[#A1A1A1] hover:text-white"}`}
               >
-                {t}
+                {t} {t === "Projects" ? projects.length : connections.length}
               </button>
             ))}
           </div>
@@ -177,111 +177,117 @@ function ProfilePage() {
                     + Add New Project
                   </Button>
                 )}
-                {projects.length === 0 && (
+                {projects.length === 0 ? (
                   <p className="text-[#A1A1A1] font-[Proza_Libre]">No projects yet.</p>
+                ) : (
+                  <ShowAllList
+                    items={projects}
+                    visibleCount={5}
+                    getKey={(p) => p.id}
+                    listClassName="flex flex-col gap-4"
+                    renderItem={(p) => {
+                      const isCaptain = p.captainId === user.id;
+                      const role = isCaptain ? "Captain" : "Team Member";
+                      return (
+                        <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6">
+                          <div className="flex justify-between items-start gap-3">
+                            <h3 className="text-white text-[16px]">{p.name}</h3>
+                            <span className="bg-[#2A2A2A] text-[#E2E2E2] rounded-[999px] px-3 py-1 text-[12px] font-[Proza_Libre]">
+                              {role}
+                            </span>
+                          </div>
+                          <p
+                            className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6]"
+                            style={{
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
+                            }}
+                          >
+                            {p.description}
+                          </p>
+                          <div className="flex mt-3">
+                            {p.memberIds.slice(0, 5).map((id, i) => {
+                              const m =
+                                connections.find((c) => c.id === id) ||
+                                (id === user.id ? user : null);
+                              if (!m) return null;
+                              return (
+                                <div
+                                  key={id}
+                                  style={{ marginLeft: i ? -8 : 0 }}
+                                  className="ring-2 ring-[#1A1A1A] rounded-full"
+                                >
+                                  <Avatar name={`${m.firstName} ${m.lastName}`} size={28} />
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5 mt-3">
+                            {p.skillsHave.slice(0, 5).map((s) => (
+                              <Tag key={s} small static>
+                                {s}
+                              </Tag>
+                            ))}
+                          </div>
+                          <div className="mt-4 flex gap-2">
+                            <Button variant="ghost" onClick={() => setDetailProject(p)}>
+                              View project
+                            </Button>
+                            {isOwn && isCaptain && (
+                              <Button variant="ghost" onClick={() => setEditProject(p)}>
+                                Edit project
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }}
+                  />
                 )}
-                {projects.map((p) => {
-                  const isCaptain = p.captainId === user.id;
-                  const role = isCaptain ? "Captain" : "Team Member";
-                  return (
-                    <div
-                      key={p.id}
-                      className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-6"
-                    >
-                      <div className="flex justify-between items-start gap-3">
-                        <h3 className="text-white text-[16px]">{p.name}</h3>
-                        <span className="bg-[#2A2A2A] text-[#E2E2E2] rounded-[999px] px-3 py-1 text-[12px] font-[Proza_Libre]">
-                          {role}
-                        </span>
-                      </div>
-                      <p
-                        className="text-[#A1A1A1] text-[14px] font-[Proza_Libre] mt-2 leading-[1.6]"
-                        style={{
-                          display: "-webkit-box",
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: "vertical",
-                          overflow: "hidden",
-                        }}
-                      >
-                        {p.description}
-                      </p>
-                      <div className="flex mt-3">
-                        {p.memberIds.slice(0, 5).map((id, i) => {
-                          const m =
-                            connections.find((c) => c.id === id) || (id === user.id ? user : null);
-                          if (!m) return null;
-                          return (
-                            <div
-                              key={id}
-                              style={{ marginLeft: i ? -8 : 0 }}
-                              className="ring-2 ring-[#1A1A1A] rounded-full"
-                            >
-                              <Avatar name={`${m.firstName} ${m.lastName}`} size={28} />
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 mt-3">
-                        {p.skillsHave.slice(0, 5).map((s) => (
-                          <Tag key={s} small static>
-                            {s}
-                          </Tag>
-                        ))}
-                      </div>
-                      <div className="mt-4 flex gap-2">
-                        <Button variant="ghost" onClick={() => setDetailProject(p)}>
-                          View project
-                        </Button>
-                        {isOwn && isCaptain && (
-                          <Button variant="ghost" onClick={() => setEditProject(p)}>
-                            Edit project
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             )}
 
-            {tab === "Connections" && (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {connections.length === 0 && (
-                  <p className="text-[#A1A1A1] font-[Proza_Libre]">No connections yet.</p>
-                )}
-                {connections.map((c) => {
-                  const n = `${c.firstName} ${c.lastName}`;
-                  return (
-                    <div
-                      key={c.id}
-                      className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[12px] p-4 text-center flex flex-col items-center"
-                    >
-                      <Avatar name={n} size={44} />
-                      <div className="text-white text-[13px] font-[Unbounded] mt-2">{n}</div>
-                      <div className="flex flex-wrap gap-1 justify-center mt-2">
-                        {c.skills.slice(0, 3).map((s) => (
-                          <Tag key={s} small static>
-                            {s}
-                          </Tag>
-                        ))}
+            {tab === "Connections" &&
+              (connections.length === 0 ? (
+                <p className="text-[#A1A1A1] font-[Proza_Libre]">No connections yet.</p>
+              ) : (
+                <ShowAllList
+                  items={connections}
+                  visibleCount={5}
+                  getKey={(c) => c.id}
+                  listClassName="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4"
+                  renderItem={(c) => {
+                    const n = `${c.firstName} ${c.lastName}`;
+                    return (
+                      <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-4 text-center flex flex-col items-center">
+                        <Avatar name={n} size={44} />
+                        <div className="text-white text-[13px] font-[Unbounded] mt-2">{n}</div>
+                        <div className="flex flex-wrap gap-1 justify-center mt-2">
+                          {c.skills.slice(0, 3).map((s) => (
+                            <Tag key={s} small static>
+                              {s}
+                            </Tag>
+                          ))}
+                        </div>
+                        <div className="mt-auto pt-3">
+                          <Button
+                            variant="ghost"
+                            full
+                            className="!text-[12px] !py-2"
+                            onClick={() =>
+                              navigate({ to: "/profile/$userId", params: { userId: String(c.id) } })
+                            }
+                          >
+                            View Profile
+                          </Button>
+                        </div>
                       </div>
-                      <div className="mt-auto pt-3">
-                        <Button
-                          variant="ghost"
-                          full
-                          className="!text-[12px] !py-2"
-                          onClick={() =>
-                            navigate({ to: "/profile/$userId", params: { userId: String(c.id) } })
-                          }
-                        >
-                          View Profile
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  }}
+                />
+              ))}
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { ShowAllList } from "@/components/ShowAllList";
 import { useNotifications, type Notification } from "@/lib/notifications";
 import { useAuth } from "@/lib/auth";
 import { relativeTime } from "@/lib/constants";
@@ -123,11 +124,16 @@ function NotificationsPage() {
 
             {readNotifications.length > 0 && (
               <div>
-                <h2 className="text-white text-[16px] font-[Proza_Libre] mb-3">Earlier</h2>
-                <div className="flex flex-col gap-2">
-                  {readNotifications.map((notification) => (
+                <h2 className="text-white text-[16px] font-[Proza_Libre] mb-3">
+                  Earlier {readNotifications.length}
+                </h2>
+                <ShowAllList
+                  items={readNotifications}
+                  visibleCount={8}
+                  getKey={(n) => n.id}
+                  listClassName="flex flex-col gap-2"
+                  renderItem={(notification) => (
                     <button
-                      key={notification.id}
                       onClick={() => handleNotificationClick(notification)}
                       className="w-full text-left bg-[#0A0A0A] border border-[#2A2A2A] rounded-[16px] p-5 hover:border-[#E2E2E2] transition"
                     >
@@ -145,8 +151,8 @@ function NotificationsPage() {
                         </div>
                       </div>
                     </button>
-                  ))}
-                </div>
+                  )}
+                />
               </div>
             )}
           </div>

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
+import { SelectChevron } from "@/components/SelectChevron";
 import { ProjectCard } from "@/components/ProjectCard";
 import { UserCard } from "@/components/UserCard";
 import {
@@ -122,7 +123,7 @@ function Dashboard() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-[1200px]">
+      <div className="w-full">
         <div className="mb-8">
           <div className="relative">
             <svg
@@ -157,23 +158,31 @@ function Dashboard() {
               ))}
             </div>
             <div className="flex gap-2 items-center">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as (typeof STATUS_FILTERS)[number])}
-                className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[10px] px-3.5 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre]"
-              >
-                {STATUS_FILTERS.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[10px] px-3.5 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre]"
-              >
-                <option>Match Score</option>
-                <option>Newest</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as (typeof STATUS_FILTERS)[number])
+                  }
+                  className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[999px] pl-5 pr-10 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre] peer"
+                >
+                  {STATUS_FILTERS.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+                <SelectChevron className="peer-focus:rotate-180" />
+              </div>
+              <div className="relative">
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                  className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[999px] pl-5 pr-10 py-2 text-[#A1A1A1] text-[14px] font-[Proza_Libre] peer"
+                >
+                  <option>Match Score</option>
+                  <option>Newest</option>
+                </select>
+                <SelectChevron className="peer-focus:rotate-180" />
+              </div>
             </div>
           </div>
         </div>
@@ -221,7 +230,7 @@ function Dashboard() {
               All projects
             </motion.h2>
             {loading ? (
-              <div className="grid lg:grid-cols-2 gap-5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="shimmer rounded-[16px] h-[260px]" />
                 ))}
@@ -234,7 +243,7 @@ function Dashboard() {
                 }}
               />
             ) : (
-              <div className="grid lg:grid-cols-2 gap-5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
                 {filteredProjects.map((p) => {
                   const captain = users.find((u) => u.id === p.captainId);
                   return (
@@ -261,7 +270,7 @@ function Dashboard() {
             >
               All users
             </motion.h2>
-            <div className="grid lg:grid-cols-2 gap-5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
               {filteredUsers.map((u) => (
                 <UserCard key={u.id} user={u} />
               ))}

@@ -33,6 +33,31 @@ export const MAJORS = [
   "Other",
 ];
 
+export function daysSince(iso: string): number {
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  return Math.floor(diff / 86400000);
+}
+
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+export function formatDate(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export function relativeTime(iso: string): string {
   const t = new Date(iso).getTime();
   const diff = Math.max(0, Date.now() - t);
