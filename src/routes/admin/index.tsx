@@ -47,7 +47,7 @@ function AdminIndexPage() {
   return (
     <div>
       <h1 className="text-white text-[22px] font-[Unbounded] mb-5">Admin</h1>
-      <div className="flex gap-7 border-b border-[#2A2A2A] mb-8">
+      <div className="flex gap-7 mb-8">
         {TABS.map((t) => (
           <button
             key={t.key}
