@@ -36,7 +36,7 @@ export function SkillPicker({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <div className="flex flex-col gap-4 max-h-[280px] overflow-y-auto pr-2">
+      <div className="flex flex-col gap-4">
         {[...byCategory.entries()].map(([cat, names]) => (
           <div key={cat}>
             <div className="text-[12px] text-[#A1A1A1] font-[Proza_Libre] mb-1.5">{cat}</div>

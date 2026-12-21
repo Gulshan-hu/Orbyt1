@@ -28,7 +28,7 @@ export function ShowAllList<T>({
   return (
     <div ref={anchorRef}>
       <div
-        className={`${listClassName ?? ""} ${expanded ? "modal-scroll overflow-y-auto pr-1" : ""}`}
+        className={`${listClassName ?? ""} ${expanded ? "overflow-y-auto pr-1" : ""}`}
         style={expanded ? { maxHeight: expandedMaxHeight } : undefined}
       >
         {visibleItems.map((item) => (

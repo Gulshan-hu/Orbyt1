@@ -3,6 +3,7 @@ import { Modal } from "./Modal";
 import { Button } from "./Button";
 import { Tag } from "./Tag";
 import { Avatar } from "./Avatar";
+import { CloseIcon } from "./CloseIcon";
 import { type OrbytProject } from "@/lib/data";
 import { updateProjectStatus } from "@/lib/data";
 import { useToast } from "./Toast";
@@ -50,24 +51,6 @@ function ChevronDown() {
       aria-hidden="true"
     >
       <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6L6 18M6 6l12 12" />
     </svg>
   );
 }
@@ -226,7 +209,7 @@ export function ProjectDetailModal({
         </div>
       </div>
 
-      <div className="modal-scroll flex-1 overflow-y-auto px-6">
+      <div className="flex-1 overflow-y-auto px-6">
         <p className="text-[#E2E2E2] text-[14px] font-[Proza_Libre] leading-[1.6]">
           {project.description}
         </p>
