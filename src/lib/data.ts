@@ -1268,7 +1268,6 @@ export async function fetchAdminOverview(): Promise<OrbytAdminOverview> {
       need,
       have: haveCountBySkill.get(skillId) ?? 0,
     }))
-    .filter((s) => s.need > s.have)
     .sort((a, b) => b.need - b.have - (a.need - a.have))
     .slice(0, 3);
 
