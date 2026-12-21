@@ -123,7 +123,7 @@ function ShowcaseCard({
           {project.link}
         </a>
       )}
-      <div className="mt-auto pt-4">
+      <div className="mt-4">
         <Button full variant="ghost" onClick={onReview}>
           Write a Review
         </Button>
@@ -189,7 +189,7 @@ function Showcase() {
             </p>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid items-start grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
             {filtered.map((p) => (
               <ShowcaseCard key={p.id} project={p} onReview={() => handleReview(p)} />
             ))}
