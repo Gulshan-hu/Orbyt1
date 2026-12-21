@@ -115,7 +115,7 @@ function ProfilePage() {
 
   return (
     <DashboardLayout>
-      <div className="grid lg:grid-cols-[320px_1fr] gap-8 max-w-[1100px] mx-auto">
+      <div className="grid lg:grid-cols-[400px_1fr] gap-8">
         {/* LEFT */}
         <div className="bg-[#1A1A1A] border border-[#2A2A2A] rounded-[16px] p-7 h-fit lg:sticky lg:top-[88px]">
           <div className="text-center">
